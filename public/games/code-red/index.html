@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CODE RED · Pain.bet Originals</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#F1F3F6;--sub:#93A0AE;--line:rgba(140,220,215,.22);--teal:#5FE0D2;--red:#FF3B47;--amber:#FFB547;--gold:#FFD36B;--glass:rgba(8,14,20,.72);--disp:'Archivo Black',Impact,sans-serif;--body:'Inter',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html,body{margin:0;height:100%;background:#05070a;color:var(--ink);font-family:var(--body);overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.bg{position:fixed;inset:0;z-index:0}
+.bg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity 1.2s}
+.bg img.red{opacity:0}.codered .bg img.red{opacity:1}
+.bg::after{content:"";position:absolute;inset:0;background:radial-gradient(60% 70% at 50% 52%,rgba(4,6,9,.55),rgba(4,6,9,.15) 60%,rgba(4,6,9,.55))}
+.bg canvas{position:absolute;inset:0;width:100%;height:100%}
+.alarm{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(70% 60% at 50% 40%,rgba(255,30,40,0),rgba(255,30,40,.22));opacity:0}
+.codered .alarm{animation:alarm 2.2s ease-in-out infinite}@keyframes alarm{0%,100%{opacity:.15}50%{opacity:.9}}
+.app{position:relative;z-index:2;height:100%;display:grid;grid-template-columns:minmax(150px,215px) auto minmax(150px,215px);grid-template-rows:auto 1fr auto;grid-template-areas:"logo logo logo" "left reels right" "hud hud hud";align-items:center;justify-items:center;padding:8px 14px 10px;gap:6px 18px}
+.logo{grid-area:logo;width:min(360px,46vw);margin-bottom:-6px;filter:drop-shadow(0 8px 20px rgba(0,0,0,.6))}
+.frame{grid-area:reels;position:relative;padding:12px;border-radius:20px;background:linear-gradient(160deg,rgba(190,205,215,.35),rgba(40,50,60,.6) 40%,rgba(160,175,185,.3));box-shadow:0 30px 80px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.25)}
+.frame::before{content:"";position:absolute;inset:5px;border-radius:16px;border:1px solid rgba(95,224,210,.35);pointer-events:none}
+.grid{position:relative;width:var(--gw);height:var(--gh);border-radius:12px;background:linear-gradient(180deg,rgba(6,10,14,.94),rgba(3,6,9,.96));overflow:hidden;box-shadow:inset 0 0 40px rgba(0,0,0,.8)}
+.grid::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 calc(var(--cs) - 1px),rgba(95,224,210,.06) calc(var(--cs) - 1px) var(--cs))}
+.cell{position:absolute;left:0;top:0;width:var(--cs);height:var(--cs);display:flex;align-items:center;justify-content:center;will-change:transform}
+.cell img{width:92%;height:92%;pointer-events:none;transition:filter .2s}
+.cell.low img{width:80%;height:80%}
+.cell .badge{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:700 calc(var(--cs) * .3)/1 var(--mono);color:#1a0d00;background:radial-gradient(circle,#ffe7a8,#ffb547);border:2px solid #fff3cf;border-radius:999px;padding:.12em .3em;box-shadow:0 0 12px rgba(255,181,71,.8);white-space:nowrap}
+.cell.win img{filter:drop-shadow(0 0 8px rgba(255,255,255,.9)) drop-shadow(0 0 18px rgba(95,224,210,.7)) brightness(1.25)}
+.cell.win{animation:pulse .45s ease-in-out 2}@keyframes pulse{50%{transform:var(--t) scale(1.12)}}
+.cell.burst{transition:transform .28s ease-in,opacity .28s ease-in!important;opacity:0}
+.cell.dim img{filter:brightness(.35)}
+.cell.sc{animation:scp .5s ease-in-out infinite}@keyframes scp{50%{transform:var(--t) scale(1.18)}}
+.cell.zap{animation:zap .6s ease-in-out 2}@keyframes zap{50%{transform:var(--t) scale(1.25);filter:drop-shadow(0 0 16px #ffd36b)}}
+.wl{position:absolute;inset:0;pointer-events:none;z-index:5}
+.pop{position:absolute;transform:translate(-50%,-50%);font:700 clamp(14px,1.6vw,20px) var(--mono);color:#fff;text-shadow:0 2px 8px #000,0 0 14px rgba(95,224,210,.8);animation:popup 1s ease-out forwards;white-space:nowrap}
+@keyframes popup{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-120%)}}
+.spark{position:absolute;width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 8px currentColor;pointer-events:none;animation:sp .6s ease-out forwards}@keyframes sp{to{transform:translate(var(--dx),var(--dy));opacity:0}}
+.side{display:flex;flex-direction:column;gap:12px;width:100%;align-items:stretch}
+.left{grid-area:left}.right{grid-area:right;align-items:center}
+.panel{background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:12px 14px;backdrop-filter:blur(6px)}
+.hr .lbl{font:700 10px var(--mono);letter-spacing:.2em;color:var(--sub)}
+.hr .val{font:400 clamp(30px,3.6vw,46px)/1 var(--disp);color:var(--teal);text-shadow:0 0 18px rgba(95,224,210,.5);margin:6px 0 4px;transition:transform .2s}
+.hr .val.bump{transform:scale(1.25);color:#fff}.codered .hr .val{color:#ff6b72;text-shadow:0 0 18px rgba(255,60,60,.6)}
+.hr canvas{width:100%;height:46px;display:block}
+.fsbox{display:none}.codered .fsbox{display:block}.codered .hr .val,.codered .hr .lbl{display:none}.codered .buy{display:none}
+.fsrow{display:flex;justify-content:space-between;align-items:baseline;font:700 11px var(--mono);letter-spacing:.14em;color:var(--sub);margin-top:6px}.fsrow b{font:700 18px var(--mono);color:#fff;letter-spacing:0}
+.paddles{display:flex;gap:6px;margin-top:6px}.paddles i{flex:1;height:22px;border-radius:6px;border:1px solid rgba(255,181,71,.6);background:linear-gradient(180deg,#ffb547,#a96a12);font-style:normal;font:700 10px/22px var(--mono);text-align:center;color:#1a0d00}.paddles i.used{background:transparent;color:var(--sub);border-color:var(--line)}
+.buy{width:100%;border:0;border-radius:16px;padding:12px 10px;background:linear-gradient(160deg,#ff4b55,#8f0f18);box-shadow:0 10px 26px rgba(255,40,50,.35),inset 0 1px 0 rgba(255,255,255,.35);text-align:center}
+.buy b{display:block;font:400 22px/1 var(--disp);letter-spacing:.5px}.buy span{font:700 13px var(--mono)}.buy:disabled{filter:grayscale(.8) brightness(.6);cursor:default}
+.spin{width:clamp(92px,9vw,130px);aspect-ratio:1;border-radius:50%;border:4px solid rgba(255,255,255,.35);background:radial-gradient(circle at 35% 30%,#ff7a82,#d61f2b 55%,#7a0710);box-shadow:0 0 0 6px rgba(255,59,71,.18),0 16px 36px rgba(0,0,0,.6),inset 0 2px 0 rgba(255,255,255,.4);display:grid;place-items:center;transition:transform .15s}
+.spin svg{width:46%;height:46%}.spin:not(:disabled):hover{transform:scale(1.04)}.spin:disabled{filter:grayscale(.5) brightness(.75);cursor:default}
+.spin.stop{background:radial-gradient(circle at 35% 30%,#ffd27a,#d68a12 55%,#6b3a00)}
+.spin.spinning svg{animation:rot .7s linear infinite}@keyframes rot{to{transform:rotate(360deg)}}
+.small{display:flex;gap:10px}.rb{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:var(--glass);font:700 10px var(--mono);letter-spacing:.06em;display:grid;place-items:center;text-align:center;line-height:1.1}
+.rb.on{border-color:var(--teal);color:var(--teal);box-shadow:0 0 12px rgba(95,224,210,.4)}
+.hud{grid-area:hud;display:flex;flex-wrap:wrap;gap:10px;width:min(1100px,100%);align-items:stretch}.hud .box{flex:1 1 0}.hud .msg,.hud .sweeps{flex:1 0 100%}
+.hud .bonusonly{display:none}.codered .hud .bonusonly{display:block}.hud .bonusonly b{color:#ffd36b}#hudFs{font-size:clamp(22px,2.6vw,32px)!important;color:#fff!important}
+.box{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:6px 14px;text-align:center;min-width:0}
+.box small{display:block;font:700 11px var(--mono);letter-spacing:.2em;color:var(--sub)}.box b{font:700 clamp(18px,2.1vw,27px) var(--mono);white-space:nowrap}
+.betbox{display:flex;align-items:center;gap:10px}.betbox button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.06);font:700 18px var(--mono)}
+.msg{grid-column:1/-1;text-align:center;font:700 12px var(--mono);letter-spacing:.12em;color:var(--sub);min-height:16px}
+.msg b{color:#fff}.sweeps{grid-column:1/-1;text-align:center;font:500 10px var(--body);color:#7d8894;display:none}.sw .sweeps{display:block}
+.topbtns{position:fixed;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:6;display:flex;gap:8px}.topbtns button{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--glass);font-size:15px}
+.curchip{position:fixed;left:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:6;font:700 11px var(--mono);letter-spacing:.14em;background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:8px 12px;color:var(--teal)}
+/* clearer wins */
+.gwin{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:6;font:700 clamp(16px,2vw,24px) var(--mono);color:#fff;background:rgba(3,8,12,.82);border:1px solid rgba(95,224,210,.55);border-radius:999px;padding:4px 18px;box-shadow:0 0 18px rgba(95,224,210,.35);opacity:0;transition:opacity .2s;white-space:nowrap;pointer-events:none}
+.gwin.on{opacity:1}.gwin small{font-size:.55em;letter-spacing:.2em;color:var(--teal);margin-right:8px}
+/* the equation only shows its panel while it has content */
+.eq:empty{display:none}
+.eq{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;display:flex;gap:.35em;align-items:baseline;padding:.25em .55em;border-radius:18px;background:rgba(3,6,10,.88);border:2px solid rgba(255,181,71,.6);box-shadow:0 0 40px rgba(0,0,0,.8),0 0 24px rgba(255,181,71,.3);font:400 clamp(30px,5vw,60px)/1 var(--disp);color:#fff;text-shadow:0 0 20px rgba(0,0,0,.9),0 0 30px rgba(255,181,71,.5);white-space:nowrap;pointer-events:none}
+.eq span{opacity:0;transform:scale(.6);transition:opacity .25s,transform .3s cubic-bezier(.2,1.6,.4,1)}.eq span.in{opacity:1;transform:none}.eq .m{color:var(--amber)}.eq .r{color:var(--teal)}
+.splash{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(2,5,8,.92) 0%,rgba(2,5,8,.75) 40%,rgba(2,5,8,.2) 75%);opacity:0;pointer-events:none;transition:opacity .25s}.splash.on{opacity:1}
+.splash small{font:700 16px var(--mono);letter-spacing:.4em;color:var(--teal)}.splash b{font:400 clamp(48px,7vw,88px)/1 var(--disp);color:#fff;text-shadow:0 0 24px rgba(95,224,210,.7);animation:none}.splash.on b{animation:bwin .45s cubic-bezier(.2,1.5,.4,1)}
+.tally{max-height:min(34vh,260px);overflow:auto;display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.tally .h{display:flex;justify-content:space-between;font:700 10px var(--mono);letter-spacing:.2em;color:var(--sub)}
+.tally .t{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:6px;font:700 12px var(--mono);animation:tin .3s ease-out}.tally .t img{width:28px;height:28px}.tally .t i{font-style:normal;color:var(--sub)}
+.tally .t.mul{color:var(--amber)}.tally .t.tot{border-top:1px solid var(--line);padding-top:4px;color:var(--teal)}
+@keyframes tin{from{opacity:0;transform:translateX(-10px)}}
+.delta{font:700 13px var(--mono);margin-left:6px;opacity:0;transition:opacity .3s;color:#7dffb0}.delta.on{opacity:1}
+/* buy sequence */
+.charge{position:fixed;inset:0;z-index:22;display:none;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(20,4,6,.75),rgba(0,0,0,.92))}.charge.on{display:flex}
+.charge svg{width:min(280px,60vw);height:min(280px,60vw)}.charge .ring{fill:none;stroke:rgba(255,255,255,.1);stroke-width:10}.charge .arc{fill:none;stroke:url(#cg);stroke-width:10;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;filter:drop-shadow(0 0 10px #ffb547)}
+.charge .j{position:absolute;font:400 clamp(44px,8vw,80px)/1 var(--disp);color:#fff;text-shadow:0 0 20px #ffb547}.charge .lab{margin-top:18px;font:700 14px var(--mono);letter-spacing:.4em;color:var(--amber)}
+.charge .clear{position:absolute;font:400 clamp(80px,16vw,200px)/1 var(--disp);color:#fff;-webkit-text-stroke:3px var(--red);text-shadow:0 0 40px var(--red);opacity:0;transform:scale(2)}.charge .clear.on{animation:clr .7s cubic-bezier(.2,1.4,.4,1) forwards}@keyframes clr{to{opacity:1;transform:scale(1)}}
+.shake{animation:shk2 .5s}@keyframes shk2{20%{transform:translate(-12px,6px)}40%{transform:translate(10px,-8px)}60%{transform:translate(-8px,4px)}80%{transform:translate(6px,-2px)}}
+.buycard img.word{width:min(360px,80%)}.buycard .feat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.buycard .feat div{border:1px solid var(--line);border-radius:12px;padding:10px 6px;font:700 11px/1.4 var(--mono);color:#c6ced6}.buycard .feat b{display:block;font:400 26px/1 var(--disp);color:#fff;margin-bottom:4px}
+/* the heart-rate meter takes centre stage in Resus */
+.hrbig{grid-area:logo;display:none;flex-direction:column;align-items:center;gap:2px;padding:6px 26px 8px;border-radius:18px;background:rgba(20,3,6,.82);border:2px solid rgba(255,80,90,.7);box-shadow:0 0 30px rgba(255,40,50,.45);text-align:center;min-width:min(420px,90vw)}
+.codered .hrbig{display:flex}.codered .logo{display:none}
+.hrbig small{font:700 12px var(--mono);letter-spacing:.3em;color:#ffb3b8}
+.hrbig b{font:400 clamp(44px,6.5vw,76px)/1 var(--disp);color:#fff;text-shadow:0 0 22px rgba(255,60,70,.9);transition:transform .2s}.hrbig b.bump{transform:scale(1.3)}
+.hrbig span{font:700 11px var(--mono);letter-spacing:.14em;color:#ffd0d3}
+.coach{grid-area:logo;align-self:end;justify-self:center;transform:translateY(calc(100% + 6px));z-index:8;max-width:min(560px,92vw);padding:8px 14px;border-radius:12px;background:#fff;color:#1a0508;font:700 13px/1.4 var(--body);text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .3s}
+.coach.on{opacity:1}.coach::before{content:"";position:absolute;left:50%;top:-6px;width:12px;height:12px;background:#fff;transform:translateX(-50%) rotate(45deg)}
+.fly{position:fixed;z-index:30;font:700 18px/1 var(--mono);color:#1a0d00;background:radial-gradient(circle,#ffe7a8,#ffb547);border:2px solid #fff3cf;border-radius:999px;padding:4px 9px;box-shadow:0 0 16px rgba(255,181,71,.9);pointer-events:none;transition:transform .55s cubic-bezier(.5,0,.3,1),opacity .55s}
+.cell.dead img{filter:grayscale(1) brightness(.45)}.cell.dead .badge{background:#555;border-color:#888;color:#ddd;box-shadow:none}
+/* the RESUS intro explains the meter in three steps */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 4px}
+.steps>div{display:flex;flex-direction:column;align-items:center;gap:6px;border:1px solid rgba(255,80,90,.45);border-radius:14px;padding:14px 10px;background:rgba(255,40,50,.06)}
+.steps>div>i{width:26px;height:26px;border-radius:50%;background:var(--red);font:700 13px/26px var(--mono);font-style:normal;color:#fff}
+.steps>div>.vis{height:56px;display:flex;align-items:center;justify-content:center}
+.steps>div>.vis img{height:56px}
+.steps>div>.hd{font:400 clamp(17px,2.2vw,22px)/1.1 var(--disp);color:#fff}
+.steps>div>p{margin:0;font:600 13px/1.45 var(--body);color:#c6ced6}.steps>div>p b{color:#fff}
+.steps .meter{font:400 clamp(22px,3vw,30px)/1 var(--disp);color:#ff6b72;white-space:nowrap}
+.steps .cl{font:400 clamp(18px,2.4vw,24px)/1.15 var(--disp);color:#fff;white-space:nowrap}.steps .cl em{font-style:normal;color:var(--amber)}.steps .cl u{text-decoration:none;color:var(--teal)}
+@media (max-width:600px){.steps{grid-template-columns:1fr}}
+.active{display:none;width:100%;border-radius:16px;padding:10px;text-align:center;background:linear-gradient(160deg,#3a0a10,#14060a);border:2px solid rgba(255,80,90,.8);box-shadow:0 0 24px rgba(255,40,50,.4)}.codered .active{display:block}
+.active small{display:block;font:700 11px var(--mono);letter-spacing:.2em;color:#ffb3b8}.active b{font:400 22px/1.1 var(--disp);color:#fff}
+.boostchip{display:none;font:700 10px var(--mono);letter-spacing:.12em;color:#06231F;background:var(--teal);border-radius:999px;padding:5px 10px;box-shadow:0 0 14px rgba(95,224,210,.6)}.boost .boostchip{display:block}.boost .spin{box-shadow:0 0 0 6px rgba(95,224,210,.35),0 0 30px rgba(95,224,210,.5),0 16px 36px rgba(0,0,0,.6)}
+.tm{position:relative;width:min(1180px,100%);max-height:96vh;display:flex;flex-direction:column;border-radius:24px;background:linear-gradient(180deg,rgba(12,16,21,.98),rgba(5,7,10,.98));border:1px solid var(--line);box-shadow:0 30px 90px rgba(0,0,0,.8);overflow:hidden}
+.tmh{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 6px}.tmh h2{margin:0;font:400 clamp(26px,4vw,40px)/1 var(--disp);letter-spacing:1px}
+.tmh .x{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.05);font-size:18px}
+.deck{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding:14px 18px 8px;perspective:1400px}
+.tcard{position:relative;aspect-ratio:2/3.05;max-height:66vh;border:0;padding:0;background:none;cursor:pointer;transition:transform .35s cubic-bezier(.2,1.2,.4,1),opacity .35s;outline:none}
+.tcard:hover,.tcard:focus-visible{transform:translateY(-8px)}
+.flip{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.3,1.25,.45,1)}.tcard.flipped .flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:20px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:2px solid var(--c);box-shadow:0 0 0 1px rgba(0,0,0,.6),0 0 26px color-mix(in srgb,var(--c) 45%,transparent),0 18px 40px rgba(0,0,0,.6);background:#07090c}
+.face.back{transform:rotateY(180deg);display:flex;flex-direction:column;padding:18px 16px 16px;text-align:left;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 22%,#07090c),#07090c 55%)}
+.art{position:absolute;inset:-4%;background:center 18%/cover no-repeat;transition:transform .2s ease-out;will-change:transform}
+.front .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 38%,rgba(5,7,10,.7) 62%,rgba(5,7,10,.97) 82%)}
+.front .ecg{position:absolute;left:0;right:0;top:46%;width:100%;height:16%;mix-blend-mode:screen;pointer-events:none}
+.front .arcs{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.front .badge{position:absolute;left:12px;top:12px;font:700 11px/1 var(--mono);letter-spacing:.12em;color:#08090b;background:var(--c);border-radius:999px;padding:6px 10px;box-shadow:0 0 16px var(--c)}
+.front .heart{position:absolute;left:12px;top:42px;font:400 clamp(22px,2.6vw,30px)/1 var(--disp);color:#fff;text-shadow:0 0 14px var(--c),0 2px 8px #000}
+.front .info{position:absolute;left:0;right:0;bottom:0;padding:0 14px 14px;text-align:center}
+.front .nm{font:400 clamp(22px,2.3vw,30px)/1 var(--disp);color:#fff;text-shadow:0 0 18px color-mix(in srgb,var(--c) 70%,transparent),0 2px 10px #000;letter-spacing:.5px}
+.front .rw{margin-top:6px;font:700 11px/1.3 var(--mono);letter-spacing:.14em;color:var(--c)}
+.front .pr{margin-top:8px;display:flex;align-items:baseline;justify-content:center;gap:6px}.front .pr b{font:400 clamp(26px,2.8vw,36px)/1 var(--disp);color:#fff}.front .pr small{font:700 10px var(--mono);letter-spacing:.12em;color:var(--sub)}
+.front .tap{margin-top:8px;font:700 10px var(--mono);letter-spacing:.24em;color:rgba(255,255,255,.55)}
+.tcard.on .face.front{box-shadow:0 0 0 2px var(--c),0 0 44px var(--c)}.tcard .onrib{display:none;position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-8deg);font:400 30px/1 var(--disp);color:#08090b;background:var(--c);padding:6px 18px;border-radius:8px;box-shadow:0 0 30px var(--c);letter-spacing:2px}.tcard.on .onrib{display:block}
+.k-boost .face.front::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,220,150,.22) 50%,transparent 65%);background-size:250% 100%;animation:shim 3.2s linear infinite;pointer-events:none}@keyframes shim{from{background-position:120% 0}to{background-position:-120% 0}}
+.k-super .face.front{animation:pls 1.1s ease-in-out infinite}@keyframes pls{50%{box-shadow:0 0 0 1px rgba(0,0,0,.6),0 0 44px color-mix(in srgb,var(--c) 75%,transparent),0 18px 40px rgba(0,0,0,.6)}}
+.k-critical .face.front{animation:crit .45s steps(2) infinite}@keyframes crit{50%{box-shadow:0 0 0 1px rgba(0,0,0,.6),0 0 52px color-mix(in srgb,var(--c) 90%,transparent),0 18px 40px rgba(0,0,0,.6)}}
+.back h3{margin:0 0 4px;font:400 clamp(22px,2.4vw,28px)/1 var(--disp);color:#fff}.back .sub{font:700 11px var(--mono);letter-spacing:.16em;color:var(--c)}
+.back ul{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:10px;flex:1}.back li{display:grid;grid-template-columns:26px 1fr;gap:8px;align-items:start;font:600 14px/1.4 var(--body);color:#dfe5ea}.back li i{font-style:normal;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 25%,transparent);color:var(--c);font:700 12px var(--mono)}
+.back .rtp{font:600 12px var(--body);color:var(--sub);margin:8px 0 10px}
+.back .cta{width:100%;min-height:56px;border:0;border-radius:14px;font:700 15px var(--mono);letter-spacing:.14em;color:#08090b;background:var(--c);box-shadow:0 10px 26px color-mix(in srgb,var(--c) 45%,transparent)}.back .cta:disabled{filter:grayscale(1);opacity:.5}
+.back .cta.off{background:transparent;color:var(--c);border:2px solid var(--c);box-shadow:none}
+.back .bk{margin-top:8px;align-self:center;background:none;border:0;font:700 11px var(--mono);letter-spacing:.2em;color:var(--sub);padding:8px}
+.tmf{display:flex;align-items:center;justify-content:center;gap:18px;padding:10px 18px 16px;flex-wrap:wrap}
+.dots{display:none;gap:8px}.dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.25);transition:all .25s}.dots i.on{width:22px;border-radius:6px;background:#fff}
+.menubet{display:inline-flex;align-items:center;gap:14px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04)}
+.menubet button{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.08);font:700 22px var(--mono)}.menubet b{font:700 22px var(--mono);min-width:130px;display:block}.menubet small{display:block;font:700 10px var(--mono);letter-spacing:.2em;color:var(--sub)}
+.tm .note{font:500 11px var(--body);color:var(--sub);text-align:center;padding:0 18px 14px;margin:0}
+.flyer{position:fixed;z-index:40;border-radius:20px;overflow:hidden;pointer-events:none;transition:transform .55s cubic-bezier(.5,0,.2,1),opacity .55s;box-shadow:0 0 60px var(--c)}
+.deck.leaving .tcard:not(.picked){transform:translateY(60px) scale(.9);opacity:0}
+@media (max-width:900px){
+ #ovMenu{padding:0}.tm{width:100%;height:100%;max-height:none;border-radius:0;border:0}
+ .deck{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;padding:8px 11vw 10px;scrollbar-width:none;flex:1;align-items:center}.deck::-webkit-scrollbar{display:none}
+ .tcard{flex:0 0 78vw;max-width:360px;max-height:none;height:auto;scroll-snap-align:center}.tcard:hover{transform:none}
+ .dots{display:flex}.tmf{border-top:1px solid var(--line);background:rgba(5,7,10,.95);padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}}
+@media (prefers-reduced-motion:reduce){.flip,.tcard{transition:none}.k-boost .face.front::after,.k-super .face.front,.k-critical .face.front{animation:none}}
+.bigwin{--tc:#5FE0D2}.bigwin.t-shock{--tc:#FFB547}.bigwin.t-codeblue{--tc:#4AA3FF}.bigwin.t-flatline{--tc:#FFD36B}
+.bigwin .glow{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--tc) 55%,transparent),transparent 55%)}
+.bigwin .rays{position:absolute;left:50%;top:45%;width:180vmax;height:180vmax;transform:translate(-50%,-50%);background:repeating-conic-gradient(color-mix(in srgb,var(--tc) 22%,transparent) 0 6deg,transparent 6deg 18deg);mask:radial-gradient(circle,#000 0,transparent 45%);-webkit-mask:radial-gradient(circle,#000 0,transparent 45%);animation:rays 18s linear infinite}@keyframes rays{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.bigwin .bwchar{position:absolute;left:50%;bottom:0;height:min(78vh,760px);transform:translateX(-50%);opacity:.95;filter:drop-shadow(0 0 30px color-mix(in srgb,var(--tc) 60%,transparent))}.bigwin .bwchar:not([src^="data"]){display:none}
+.bigwin #bwWord{position:relative;z-index:2}.bigwin .band{position:relative;z-index:2;width:min(900px,96vw);margin-top:6px;padding:10px 0 12px;text-align:center;background:linear-gradient(90deg,transparent,rgba(255,255,255,.18) 20%,rgba(255,255,255,.26) 50%,rgba(255,255,255,.18) 80%,transparent);border-top:1px solid rgba(255,255,255,.35);border-bottom:1px solid rgba(255,255,255,.35)}
+.bigwin .band b{display:block;margin:0;font:400 clamp(54px,9vw,110px)/1 var(--disp);color:#fff;text-shadow:0 0 30px var(--tc),0 4px 0 rgba(0,0,0,.4)}
+.bigwin .xbet{position:relative;z-index:2;margin-top:10px;font:400 clamp(22px,3vw,34px)/1 var(--disp);color:var(--tc);text-shadow:0 0 16px var(--tc)}
+.bigwin small{position:relative;z-index:2}.bigwin canvas{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+.char{position:fixed;bottom:0;z-index:1;height:min(86vh,820px);pointer-events:none;filter:drop-shadow(0 0 24px rgba(0,0,0,.6));transition:filter .3s;display:none}
+.char{left:0}
+.char.show{display:block}@media (min-width:901px){.app{grid-template-columns:1fr auto 1fr}.left{justify-self:end;width:clamp(150px,14vw,210px)}.right{justify-self:start;width:clamp(150px,14vw,210px)}}
+.char.hype{animation:hype .6s ease-in-out 2}@keyframes hype{50%{transform:translateY(-14px)}}
+.char.zap{filter:drop-shadow(0 0 30px #7fd4ff) brightness(1.4)}
+/* overlays */
+/* ---- RESUS intro and PATIENT STABLE outro: full-screen animated stages ---- */
+#ovIntro,#ovOutro{padding:0;background:radial-gradient(120% 90% at 50% 40%,rgba(60,4,10,.9),rgba(2,3,5,.97) 70%)}
+#ovOutro{background:radial-gradient(120% 90% at 50% 40%,rgba(4,40,34,.9),rgba(2,3,5,.97) 70%)}
+.stage{position:relative;width:min(620px,100%);height:min(100%,860px);display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.4vh,14px);padding:calc(clamp(14px,3vh,30px) + env(safe-area-inset-top,0px)) 18px calc(18px + env(safe-area-inset-bottom,0px));text-align:center;overflow:hidden;cursor:pointer}
+@media (min-width:901px){.ri-logo{max-height:clamp(90px,15vh,160px)}.ri-count b{font-size:clamp(64px,11vh,112px)}.stage{gap:clamp(6px,1.1vh,12px)}.stage{height:min(96vh,900px);border-radius:26px;border:1px solid rgba(255,90,100,.35);box-shadow:0 30px 90px rgba(0,0,0,.8),inset 0 0 80px rgba(255,40,50,.08)}#ovOutro .stage{border-color:rgba(95,224,210,.35)}}
+.stage>*{position:relative;z-index:1}
+.stage canvas.line{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.stage .fl{position:absolute;inset:0;z-index:5;background:#fff;opacity:0;pointer-events:none}.stage .fl.go{animation:fl .55s ease-out}
+.stage.jolt{animation:shk2 .45s}
+.ri-logo{width:min(320px,74%);max-height:clamp(90px,19vh,190px);object-fit:contain;opacity:0;transform:scale(1.9);filter:drop-shadow(0 0 24px rgba(255,60,70,.6))}
+.ri-logo.in{animation:slam .55s cubic-bezier(.2,1.6,.4,1) forwards}@keyframes slam{0%{opacity:0;transform:scale(1.9)}60%{opacity:1;transform:scale(.94)}100%{opacity:1;transform:scale(1)}}
+.ri-count{display:flex;flex-direction:column;align-items:center;line-height:.9;opacity:0;transition:opacity .25s}.ri-count.in{opacity:1}
+.ri-count b{font:400 clamp(64px,13vh,124px)/.88 var(--disp);color:#fff;text-shadow:0 0 30px rgba(255,59,71,.7);font-variant-numeric:tabular-nums}
+.ri-count span{margin-top:clamp(2px,.8vh,8px);font:400 clamp(24px,4.6vh,40px)/1 var(--disp);letter-spacing:.06em;color:var(--red);text-shadow:0 0 18px rgba(255,59,71,.6);opacity:0;transform:scale(1.6)}
+.ri-count span.in{animation:stamp .35s cubic-bezier(.2,1.6,.4,1) forwards}@keyframes stamp{to{opacity:1;transform:scale(1)}}
+.ri-heart{display:none;align-items:center;gap:12px;padding:8px 18px 8px 14px;border-radius:999px;background:rgba(255,181,71,.1);border:1.5px solid rgba(255,181,71,.7);box-shadow:0 0 22px rgba(255,181,71,.35);opacity:0;transform:translateY(10px);transition:opacity .3s,transform .3s}
+.ri-heart.show{display:flex}.ri-heart.in{opacity:1;transform:none}
+.ri-heart small{font:700 clamp(10px,1.5vh,12px)/1.25 var(--mono);letter-spacing:.16em;color:#ffd9a3;text-align:left}
+.ri-heart b{font:400 clamp(28px,5vh,40px)/1 var(--disp);color:var(--amber);text-shadow:0 0 16px rgba(255,181,71,.8);font-variant-numeric:tabular-nums}
+.ri-demo{width:100%;max-width:470px;display:none;flex-direction:column;gap:10px;padding:12px;border-radius:18px;background:rgba(8,10,14,.78);border:1px solid rgba(255,90,100,.4);opacity:0;transform:translateY(14px);transition:opacity .35s,transform .35s}
+.ri-demo.show{display:flex}.ri-demo.in{opacity:1;transform:none}
+.dm-top{font:700 10px var(--mono);letter-spacing:.24em;color:#ffb3b8;text-align:left}
+.dm-row{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center}
+.dm-grid{display:grid;grid-template-columns:repeat(3,var(--dc));grid-template-rows:repeat(2,var(--dc));gap:4px;--dc:clamp(40px,7.2vh,58px)}
+.dm-grid div{position:relative;border-radius:9px;background:rgba(255,255,255,.04);display:grid;place-items:center;transition:transform .3s,filter .3s,opacity .3s}
+.dm-grid img{width:88%;height:88%;object-fit:contain}.dm-grid .lit{filter:drop-shadow(0 0 8px #fff) brightness(1.25);transform:scale(1.06)}.dm-grid .dim{opacity:.35}
+.dm-grid .shot{opacity:0;transform:translateY(-40px)}.dm-grid .shot.in{opacity:1;transform:none}
+.dm-grid .bdg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:700 clamp(12px,2vh,15px)/1 var(--mono);color:#1a0d00;background:radial-gradient(circle,#ffe7a8,#ffb547);border:1.5px solid #fff3cf;border-radius:999px;padding:3px 6px}
+.dm-side{display:flex;flex-direction:column;gap:8px;align-items:stretch;min-width:0}
+.dm-meter{border-radius:12px;padding:6px 10px;background:rgba(20,3,6,.9);border:1.5px solid rgba(255,80,90,.7);box-shadow:0 0 16px rgba(255,40,50,.35)}
+.dm-meter small{display:block;font:700 9px var(--mono);letter-spacing:.24em;color:#ffb3b8}.dm-meter b{display:block;font:400 clamp(26px,4.6vh,36px)/1.05 var(--disp);color:#fff;transition:transform .2s;font-variant-numeric:tabular-nums}.dm-meter b.bump{transform:scale(1.3);color:var(--amber)}
+.dm-eq{min-height:1.3em;text-align:center;font:400 clamp(22px,3.6vh,30px)/1.2 var(--disp);color:#fff;white-space:nowrap}.dm-eq span{opacity:0;transition:opacity .25s}.dm-eq span.in{opacity:1}.dm-eq .m{color:var(--amber)}.dm-eq .r{color:var(--teal)}
+.dm-cap{min-height:2.7em;font:600 clamp(13px,2vh,15px)/1.35 var(--body);color:#e4e9ee;text-wrap:balance;transition:opacity .25s}.dm-cap b{color:#fff}.dm-cap em{font-style:normal;color:var(--amber)}
+.dm-steps{display:flex;justify-content:center;gap:6px}.dm-steps i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.25);transition:all .25s}.dm-steps i.on{width:20px;border-radius:5px;background:var(--red)}
+.ri-small{font:600 clamp(12px,1.8vh,13px)/1.4 var(--body);color:#aeb7bf;max-width:420px;text-wrap:balance;opacity:0;transition:opacity .3s}.ri-small.in{opacity:1}
+.stage .foot{margin-top:auto;width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0;transform:translateY(16px);transition:opacity .35s,transform .35s}.stage .foot.in{opacity:1;transform:none}
+.stage .go{width:min(380px,100%);min-height:58px;border:0;border-radius:16px;font:700 clamp(15px,2.2vh,17px) var(--mono);letter-spacing:.2em;color:#fff;background:linear-gradient(180deg,#ff4b55,#c8141f);box-shadow:0 10px 30px rgba(255,40,50,.45);animation:beatbtn 1s ease-in-out infinite}
+@keyframes beatbtn{0%,100%{transform:scale(1)}12%{transform:scale(1.04)}24%{transform:scale(1)}36%{transform:scale(1.03)}}
+#ovOutro .go{background:linear-gradient(180deg,#6fe9db,#1f9c8f);color:#04201c;box-shadow:0 10px 30px rgba(95,224,210,.4)}
+.stage .how{background:none;border:0;font:700 11px var(--mono);letter-spacing:.2em;color:#aeb7bf;padding:6px;text-decoration:underline;text-underline-offset:4px}
+.stage .skiphint{font:700 10px var(--mono);letter-spacing:.24em;color:rgba(255,255,255,.4)}
+.ro-title{margin-top:clamp(20px,8vh,80px);font:400 clamp(34px,6.4vh,58px)/1 var(--disp);color:#fff;letter-spacing:.02em;text-shadow:0 0 26px rgba(95,224,210,.6);opacity:0;transform:translateY(12px);transition:opacity .4s,transform .4s}.ro-title.in{opacity:1;transform:none}
+.ro-lab{font:700 clamp(11px,1.7vh,13px) var(--mono);letter-spacing:.28em;color:var(--teal);opacity:0;transition:opacity .4s}.ro-lab.in{opacity:1}
+.ro-amt{font:400 clamp(52px,11vh,104px)/1 var(--disp);color:#fff;text-shadow:0 0 30px rgba(95,224,210,.7);font-variant-numeric:tabular-nums;opacity:0;transition:opacity .3s}.ro-amt.in{opacity:1}
+.ro-x{font:700 clamp(14px,2.2vh,17px) var(--mono);letter-spacing:.14em;color:#c8f5ef;opacity:0;transition:opacity .4s}.ro-x.in{opacity:1}
+.ro-stats{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;opacity:0;transition:opacity .4s}.ro-stats.in{opacity:1}.ro-stats div{padding:8px 14px;border-radius:12px;border:1px solid rgba(95,224,210,.35);background:rgba(4,20,18,.6);font:700 10px var(--mono);letter-spacing:.18em;color:#9fd9d1}.ro-stats b{display:block;font:400 22px/1.1 var(--disp);color:#fff;letter-spacing:0}
+@media (prefers-reduced-motion:reduce){.stage .go{animation:none}}
+@media (max-height:700px){.ri-logo{max-height:14vh}.dm-grid{--dc:clamp(34px,6vh,46px)}.ri-small{display:none}.ri-demo{gap:6px;padding:10px}.dm-cap{min-height:2.5em}.stage{gap:6px}}
+.ov{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(2,4,6,.82);backdrop-filter:blur(3px);padding:16px}.ov.on{display:flex}
+.card{position:relative;width:min(560px,100%);max-height:90vh;overflow:auto;background:linear-gradient(180deg,rgba(14,20,26,.96),rgba(6,9,12,.96));border:1px solid var(--line);border-radius:20px;padding:22px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.7)}
+.card h2{margin:0 0 6px;font:400 30px var(--disp);letter-spacing:.5px}.card p{color:#c6ced6;font-size:15px;line-height:1.5}
+.card .big{font:400 clamp(60px,10vw,100px)/1 var(--disp);color:var(--red);text-shadow:0 0 30px rgba(255,59,71,.6);margin:8px 0}
+.card img.word{width:min(420px,90%)}
+.btn{min-height:52px;padding:0 26px;border-radius:14px;border:0;font:700 14px var(--mono);letter-spacing:.16em;background:var(--red);box-shadow:0 10px 26px rgba(255,40,50,.35)}
+.btn.ghost{background:transparent;border:1px solid var(--line);box-shadow:none}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.bigwin{position:fixed;inset:0;z-index:25;display:none;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(2,4,6,.84),rgba(2,4,6,.96));cursor:pointer}.bigwin.on{display:flex}
+.bigwin img{width:min(760px,88vw);animation:bwin .5s cubic-bezier(.2,1.5,.4,1)}@keyframes bwin{from{transform:scale(.4);opacity:0}}
+.bigwin .shockw{font:400 clamp(70px,13vw,170px)/1 var(--disp);letter-spacing:2px;color:#fff;-webkit-text-stroke:3px #ffb547;text-shadow:0 0 24px #ff9b2f,0 0 60px rgba(255,140,40,.6);background:linear-gradient(180deg,#f7f9fb,#9aa6b2 55%,#e8edf2);-webkit-background-clip:text;background-clip:text;color:transparent;animation:bwin .5s cubic-bezier(.2,1.5,.4,1)}
+.bigwin b{font:700 clamp(36px,6vw,64px) var(--mono);color:#fff;text-shadow:0 0 24px rgba(255,211,107,.8);margin-top:6px}
+.bigwin small{margin-top:14px;font:700 11px var(--mono);letter-spacing:.2em;color:var(--sub)}
+.flash{position:fixed;inset:0;z-index:24;pointer-events:none;background:#fff;opacity:0}.flash.on{animation:fl .5s ease-out}@keyframes fl{0%{opacity:.85}100%{opacity:0}}
+.shockmsg{position:fixed;left:50%;top:44%;z-index:24;transform:translate(-50%,-50%);font:400 clamp(50px,9vw,110px)/1 var(--disp);color:#fff;-webkit-text-stroke:2px #ffb547;text-shadow:0 0 30px #ffb547;opacity:0;pointer-events:none}.shockmsg.on{animation:shk 1.1s ease-out}@keyframes shk{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}80%{opacity:1}100%{opacity:0}}
+.pt{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;text-align:left;margin:10px 0}.pt div{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:6px}.pt img{width:46px;height:46px}.pt span{font:600 11px/1.5 var(--mono);color:#c6ced6}
+.op label{display:block;text-align:left;font:700 11px var(--mono);letter-spacing:.14em;color:var(--sub);margin:12px 0 6px}.op .seg{display:flex;gap:6px;flex-wrap:wrap}.op .seg button{flex:1;min-height:42px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);font:700 12px var(--mono)}.op .seg button.on{border-color:var(--teal);color:var(--teal)}
+.pf{font:500 11px/1.6 var(--mono);color:var(--sub);word-break:break-all;text-align:left}
+.buildtag{position:fixed;left:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:6;font:700 9px var(--mono);letter-spacing:.1em;color:#5d6a76}
+@media (max-width:900px){
+ .hud .box{flex:1 1 40%}
+ .app{grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto auto;grid-template-areas:"logo logo" "reels reels" "left right" "hud hud";align-content:start;overflow-y:auto;gap:8px}
+ html,body{overflow:auto;height:auto}.app{height:auto;min-height:100%;padding-top:54px;padding-bottom:40px}.logo{width:min(280px,66vw)}.buildtag{position:absolute;bottom:6px}.left .panel{padding:8px 10px}.hr canvas{height:30px}
+ .right{flex-direction:row;flex-wrap:wrap;justify-content:center}.buy{width:auto;flex:1}.spin{width:84px}
+ .hud .betwrap{order:3;flex:1 0 100%}}
+@media (prefers-reduced-motion:reduce){.cell,.cell.win,.cell.sc,.alarm{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><img class="base" src="assets/a01_1ee950e7c7.webp" alt=""><img class="red" src="assets/a02_9002d46265.webp" alt=""><canvas id="dust"></canvas></div>
+<div class="alarm" aria-hidden="true"></div>
+<img class="char l" id="charL" src="" alt=""><img class="char r" id="charR" src="" alt="">
+<div class="curchip" id="curchip">USDT</div>
+<div class="topbtns"><button id="bSound" type="button" aria-label="Sound">🔊</button><button id="bInfo" type="button" aria-label="Rules and pay table">i</button><button id="bOp" type="button" aria-label="Operator settings">⚙</button></div>
+<div class="app" id="app">
+ <img class="logo" src="assets/a03_b4c19ebbcf.webp" alt="CODE RED">
+ <div class="hrbig" id="hrbig" aria-live="polite"><small>HEART RATE</small><b id="hrbigV">×0</b><span>MULTIPLIES EVERY WIN · NEVER RESETS</span></div>
+ <div class="coach" id="coach" role="status"></div>
+ <div class="side left">
+  <div class="panel hr"><div class="lbl" id="hrLbl">ADRENALINE</div><div class="val" id="hrVal">×0</div><canvas id="ecg"></canvas>
+   <div class="tally" id="tally" aria-live="polite"></div><div class="fsbox"><div class="fsrow"><span>FREE SPINS</span><b id="fsLeft">15</b></div><div class="fsrow"><span>BONUS WIN</span><b id="fsWin">0.00</b></div><div class="fsrow"><span>DEFIB SAVES</span></div><div class="paddles" id="paddles"><i>1</i><i>2</i><i>3</i></div></div>
+  </div>
+ </div>
+ <div class="frame"><div class="grid" id="grid" role="img" aria-label="Reels"><div class="wl" id="wl"></div><div class="eq" id="eq"></div><div class="splash" id="splash"><small>WIN</small><b id="splashAmt"></b></div><div class="gwin" id="gwin"><small>WIN</small><span id="gwinAmt">0.00</span></div></div></div>
+ <div class="side right">
+  <button class="buy" id="bBuy" type="button"><small style="display:block;font:700 10px var(--mono);letter-spacing:.24em;opacity:.85">TREATMENTS</small><b>BUY BONUS</b><span id="buyCost">from 100.00</span></button>
+  <div class="active" id="activePlaque"><small id="actName">RESUS ACTIVE</small><b id="actPaid">100.00</b></div>
+  <button class="spin" id="bSpin" type="button" aria-label="Spin"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></button>
+  <div class="boostchip" id="boostchip">BOOST ON · 2× RESUS CHANCE</div>
+  <div class="small"><button class="rb" id="bAuto" type="button">AUTO</button><button class="rb" id="bTurbo" type="button">TURBO</button></div>
+ </div>
+ <div class="hud">
+  <div class="box"><small>BALANCE <span class="delta" id="delta"></span></small><b id="bal">0</b></div>
+  <div class="box betwrap"><small>BET</small><div class="betbox"><button id="bMinus" type="button" aria-label="Lower bet">−</button><b id="bet">1.00</b><button id="bPlus" type="button" aria-label="Raise bet">+</button></div></div>
+  <div class="box"><small>WIN</small><b id="win">0.00</b></div>
+  <div class="box bonusonly"><small>TOTAL WIN</small><b id="hudTotal">0.00</b></div>
+  <div class="box bonusonly"><small>FREE SPINS</small><b id="hudFs">0 / 15</b></div>
+  <div class="msg" id="msg">PRESS SPIN · 8 OR MORE ANYWHERE PAY</div>
+  <div class="sweeps">NO PURCHASE NECESSARY. Gold Coins are for entertainment only and have no value. Sweeps Coins are free promotional entries; only Sweeps Coins prizes may be redeemed. Void where prohibited. Demo only.</div>
+ </div>
+</div>
+<div class="flash" id="flash"></div><div class="shockmsg" id="shockmsg">SHOCK!</div>
+<div class="bigwin" id="bigwin" role="dialog" aria-live="assertive"><div class="glow"></div><div class="rays"></div><img class="bwchar" id="bwChar" src="" alt=""><div id="bwWord"></div><div class="band"><b id="bwAmt">0.00</b></div><div class="xbet" id="bwX"></div><small>TAP OR PRESS SPACE TO SKIP</small><canvas id="shower"></canvas></div>
+<div class="ov" id="ovIntro"><div class="stage" id="ri" role="dialog" aria-label="Resus"><canvas class="line" id="riLine"></canvas><div class="fl" id="riFl"></div>
+ <img class="ri-logo" id="riLogo" src="assets/a04_ac20d27ec8.webp" alt="RESUS">
+ <div class="ri-count" id="riCount"><b id="introN">0</b><span id="riFs">FREE SPINS</span></div>
+ <div class="ri-heart" id="riHeart"><small>HEART RATE<br>STARTS AT</small><b id="riHeartV">×0</b></div>
+ <div class="ri-demo" id="introSteps"><div class="dm-top">HOW RESUS WORKS</div>
+  <div class="dm-row"><div class="dm-grid" id="dmGrid"></div><div class="dm-side"><div class="dm-meter"><small>HEART RATE</small><b id="dmMeter">×0</b></div></div></div><div class="dm-eq" id="dmEq"></div>
+  <div class="dm-cap" id="dmCap"></div><div class="dm-steps" id="dmSteps"><i class="on"></i><i></i><i></i></div></div>
+ <div class="ri-small" id="riSmall">The first 3 spins that win nothing are shocked back free · 3 defibrillators add 5 spins</div>
+ <div class="foot" id="riFoot"><button class="go" id="bStart" type="button">START RESUS</button><button class="how" id="howBtn" type="button">HOW IT WORKS</button><span class="skiphint" id="riSkip">TAP TO SKIP</span></div>
+</div></div>
+<div class="ov" id="ovOutro"><div class="stage" id="ro" role="dialog" aria-label="Patient stable"><canvas class="line" id="roLine"></canvas>
+ <div class="ro-title" id="roTitle">PATIENT STABLE</div><div class="ro-lab" id="roLab">TOTAL BONUS WIN</div><div class="ro-amt" id="outroAmt">0.00</div><div class="ro-x" id="roX"></div>
+ <div class="ro-stats" id="roStats"><div>FREE SPINS<b id="roSpins">15</b></div><div>FINAL HEART RATE<b id="roHeart">×0</b></div></div>
+ <div class="foot" id="roFoot"><button class="go" id="bOutro" type="button">CONTINUE</button></div>
+</div></div>
+<div class="ov" id="ovMenu"><div class="tm" role="dialog" aria-label="Treatments">
+ <div class="tmh"><h2>TREATMENTS</h2><button class="x" id="mClose" type="button" aria-label="Close">✕</button></div>
+ <div class="deck" id="deck">
+  <div class="tcard k-boost" data-k="boost" style="--c:#FFB547" tabindex="0" role="button" aria-label="ADRENALINE BOOST"><div class="flip"><div class="face front"><div class="art" style="background-image:url(assets/a05_443fe71ac6.webp)"></div><div class="shade"></div><canvas class="ecg"></canvas><span class="badge">2× RESUS CHANCE</span><div class="onrib">ON</div><div class="info"><div class="nm">ADRENALINE<br>BOOST</div><div class="pr"><b id="pBoost">0</b><small>per spin</small></div><div class="tap">TAP FOR DETAILS</div></div></div><div class="face back"><h3>ADRENALINE BOOST</h3><div class="sub">2× RESUS CHANCE</div><ul><li><i>1</i><span>Resus triggers <b>twice as often</b>: about 1 in 150 spins instead of 1 in 300</span></li><li><i>2</i><span>Costs <b>1.25× your bet</b> on every spin while it’s on</span></li><li><i>3</i><span>Turn it off any time from this card</span></li></ul><div class="rtp">Returns about 96% on average</div><button class="cta" type="button" data-act="boost">ACTIVATE</button><button class="bk" type="button">‹ BACK</button></div></div></div>
+  <div class="tcard k-resus" data-k="resus" style="--c:#4AA3FF" tabindex="0" role="button" aria-label="RESUS"><div class="flip"><div class="face front"><div class="art" style="background-image:url(assets/a06_500bd80666.webp)"></div><div class="shade"></div><canvas class="ecg"></canvas><span class="badge">15 FREE SPINS</span><div class="onrib">ON</div><div class="info"><div class="nm">RESUS</div><div class="pr"><b id="pResus">0</b><small>100× bet</small></div><div class="tap">TAP FOR DETAILS</div></div></div><div class="face back"><h3>RESUS</h3><div class="sub">15 FREE SPINS</div><ul><li><i>1</i><span><b>15 free spins</b> in the Code Red ward</span></li><li><i>2</i><span>Every adrenaline shot on a winning spin <b>raises the heart rate for good</b></span></li><li><i>3</i><span><b>Every win × heart rate.</b> Up to 3 dead spins are shocked back</span></li></ul><div class="rtp">Returns about 96% on average · max win 5,000×</div><button class="cta" type="button" data-act="resus">BUY</button><button class="bk" type="button">‹ BACK</button></div></div></div>
+  <div class="tcard k-super" data-k="super" style="--c:#5FE0D2" tabindex="0" role="button" aria-label="SUPER RESUS"><div class="flip"><div class="face front"><div class="art" style="background-image:url(assets/a07_9b50023852.webp)"></div><div class="shade"></div><canvas class="ecg"></canvas><span class="badge">15 FREE SPINS</span><span class="heart">HEART ×10</span><div class="onrib">ON</div><div class="info"><div class="nm">SUPER<br>RESUS</div><div class="pr"><b id="pSuper">0</b><small>155× bet</small></div><div class="tap">TAP FOR DETAILS</div></div></div><div class="face back"><h3>SUPER RESUS</h3><div class="sub">15 FREE SPINS · HEART ×10</div><ul><li><i>1</i><span><b>15 free spins</b>, heart rate <b>already at ×10</b></span></li><li><i>2</i><span>Wins are multiplied from the very first spin</span></li><li><i>3</i><span>Every shot on a winning spin pushes it higher</span></li></ul><div class="rtp">Returns about 96% on average · max win 5,000×</div><button class="cta" type="button" data-act="super">BUY</button><button class="bk" type="button">‹ BACK</button></div></div></div>
+  <div class="tcard k-critical" data-k="critical" style="--c:#FF3B47" tabindex="0" role="button" aria-label="CRITICAL RESUS"><div class="flip"><div class="face front"><div class="art" style="background-image:url(assets/a08_78e43cf1b2.webp)"></div><div class="shade"></div><canvas class="ecg"></canvas><canvas class="arcs"></canvas><span class="badge">15 FREE SPINS</span><span class="heart">HEART ×25</span><div class="onrib">ON</div><div class="info"><div class="nm">CRITICAL<br>RESUS</div><div class="pr"><b id="pCritical">0</b><small>240× bet</small></div><div class="tap">TAP FOR DETAILS</div></div></div><div class="face back"><h3>CRITICAL RESUS</h3><div class="sub">15 FREE SPINS · HEART ×25</div><ul><li><i>1</i><span><b>15 free spins</b>, heart rate <b>already at ×25</b></span></li><li><i>2</i><span>The most intense start in CODE RED</span></li><li><i>3</i><span>Every shot on a winning spin pushes it higher</span></li></ul><div class="rtp">Returns about 96% on average · max win 5,000×</div><button class="cta" type="button" data-act="critical">BUY</button><button class="bk" type="button">‹ BACK</button></div></div></div>
+ </div>
+ <div class="tmf"><div class="dots" id="dots"><i class="on"></i><i></i><i></i><i></i></div><div class="menubet"><button type="button" id="mMinus" aria-label="Lower bet">−</button><div><small>BET</small><b id="mBet">1.00</b></div><button type="button" id="mPlus" aria-label="Raise bet">+</button></div></div>
+ <p class="note">Tap a card to see what you get · every round is capped at 5,000× bet</p></div></div>
+<div class="charge" id="charge"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="cg"><stop offset="0" stop-color="#ffd36b"/><stop offset="1" stop-color="#ff3b47"/></linearGradient></defs><circle class="ring" cx="100" cy="100" r="86"/><circle class="arc" id="arc" cx="100" cy="100" r="86" stroke-dasharray="540" stroke-dashoffset="540"/></svg><div class="j" id="joules">0 J</div><div class="lab" id="chLab">CHARGING</div><div class="clear" id="clear">CLEAR!</div></div>
+<div class="ov" id="ovAuto"><div class="card"><h2>AUTOPLAY</h2><p>Stops automatically when Resus triggers.</p><div class="row" id="autoChoices"></div><div class="row"><button class="btn ghost" id="bAutoNo" type="button">CANCEL</button></div></div></div>
+<div class="ov" id="ovMsg"><div class="card"><h2 id="mT"></h2><p id="mP"></p><div class="row"><button class="btn" id="bMsgOk" type="button">OK</button></div></div></div>
+<div class="ov" id="ovInfo"><div class="card" style="width:min(760px,100%)"><h2>CODE RED</h2><p>6×5 · 8 or more of the same symbol anywhere pay · winners burst and new symbols tumble in · 96.05% RTP · max win 5,000× bet</p><div class="pt" id="pt"></div>
+ <p style="text-align:left;font-size:14px"><b>Adrenaline shot</b> lands with ×2 to ×500. In the base game, all shots on the reels add up and multiply that spin’s win if it wins.<br><b>Defibrillator</b> (the scatter) pays 3× / 5× / 100× for 4 / 5 / 6, and 4 or more start <b>Resus</b>: 15 free spins. In Resus the <b>heart-rate meter</b> starts at ×0. Every shot that lands on a <b>winning</b> spin is added to it, it <b>never resets</b>, and <b>every win is multiplied by it</b> (meter ×18 and a 2.00 win pays 36.00). 3 or more defibrillators during Resus add 5 spins. Up to 3 dead spins are shocked back for a respin.<br><b>Buy Resus</b> costs 100× bet. Every round is capped at 5,000× bet.</p>
+ <div class="pf" id="pf"></div><div class="row"><button class="btn ghost" id="bVerify" type="button">VERIFY LAST ROUND</button><button class="btn" id="bInfoOk" type="button">CLOSE</button></div></div></div>
+<div class="ov" id="ovOp"><div class="card op"><h2>OPERATOR SETTINGS</h2><p style="font-size:13px">In production these come from the operator at game launch. Switching currency keeps a separate demo balance for each.</p>
+ <label>CURRENCY</label><div class="seg" id="opCur"></div>
+ <label>BONUS BUY</label><div class="seg" id="opBuy"><button type="button" data-v="1" class="on">ON</button><button type="button" data-v="0">OFF</button></div>
+ <div class="row"><button class="btn" id="bOpOk" type="button">DONE</button></div></div></div>
+<script>
+// CODE RED engine: 6x5 scatter pays with tumbles, adrenaline multipliers, Resus free spins.
+// Pure and synchronous: give it a random function, get back a full script of the round to animate.
+(function (root) {
+'use strict';
+const CFG = {
+  cols: 6, rows: 5, minPay: 8, cap: 5000, buy: 100, fsStart: 15, trigSc: 4, retrigSc: 3, retrigFs: 5, saves: 3,
+  // symbols 0..8 pay, 9 scatter, 10 adrenaline shot
+  names: ['Surgeon', 'Anaesthetist', 'Nurse', 'Paramedic', 'Stethoscope', 'IV drip', 'Thermometer', 'Bandage', 'Glove', 'Defibrillator', 'Adrenaline'],
+  wBase: [6, 9, 11, 14, 22, 24, 26, 28, 30, 3.05, 1.024],
+  wFree: [6, 9, 11, 14, 22, 24, 26, 28, 30, 1.6, 4.1],
+  // Adrenaline Boost: costs 1.25x, exactly doubles the Resus chance; shots a little rarer to keep 96%
+  wAnte: [6, 9, 11, 14, 22, 24, 26, 28, 30, 3.735, 0.75], anteCost: 1.25,
+  // the treatment menu: price in bets, and the heart rate the bonus starts at
+  buys: { resus: { price: 100, start: 0 }, super: { price: 155, start: 10 }, critical: { price: 240, start: 25 } },
+  pay: [[9, 22, 45], [2.25, 9, 22], [1.75, 4.5, 13], [1.4, 1.75, 10], [0.9, 1.4, 9], [0.7, 1, 7], [0.4, 0.9, 4.5], [0.3, 0.8, 3.5], [0.2, 0.7, 1.75]],
+  scPay: [3, 5, 100],
+  mVals: [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 50, 100, 250, 500],
+  mW: [400, 260, 160, 120, 80, 60, 45, 30, 20, 12, 8, 3, 1.2, 0.25, 0.08],
+};
+const SCAT = 9, SHOT = 10, NPAY = 9;
+const cum = (w) => { const t = w.reduce((a, b) => a + b, 0); let a = 0; const c = w.map((x) => (a += x / t)); c[c.length - 1] = 1; return c; };
+let C_B = cum(CFG.wBase), C_F = cum(CFG.wFree), C_A = cum(CFG.wAnte), C_M = cum(CFG.mW);
+const pick = (c, u) => { for (let i = 0; i < c.length; i++) if (u < c[i]) return i; return c.length - 1; };
+const payFor = (k, n) => (n < CFG.minPay ? 0 : n <= 9 ? CFG.pay[k][0] : n <= 11 ? CFG.pay[k][1] : CFG.pay[k][2]);
+
+function newCell(rnd, fs) { const s = pick(fs === true ? C_F : fs === 'ante' ? C_A : C_B, rnd()); return s === SHOT ? { s, m: CFG.mVals[pick(C_M, rnd())] } : { s, m: 0 }; }
+
+// one spin of the grid with all its tumbles. grid[col][row], row 0 is the top
+function spinGrid(rnd, fs) {
+  const g = []; let msum = 0;
+  for (let c = 0; c < CFG.cols; c++) { g.push([]); for (let r = 0; r < CFG.rows; r++) { const x = newCell(rnd, fs); g[c].push(x); msum += x.m; } }
+  const start = g.map((col) => col.map((x) => ({ ...x }))), steps = []; let tw = 0;
+  for (;;) {
+    const cnt = new Array(11).fill(0); g.forEach((col) => col.forEach((x) => cnt[x.s]++));
+    const wins = []; for (let k = 0; k < NPAY; k++) if (cnt[k] >= CFG.minPay) wins.push({ s: k, n: cnt[k], pay: payFor(k, cnt[k]) });
+    if (!wins.length) break;
+    const winSet = new Set(wins.map((w) => w.s)), hit = []; let w = 0; wins.forEach((x) => (w += x.pay)); tw += w;
+    // remove winners column by column, survivors fall, new cells fill from the top
+    const drops = [];
+    for (let c = 0; c < CFG.cols; c++) {
+      const keep = []; for (let r = 0; r < CFG.rows; r++) { if (winSet.has(g[c][r].s)) hit.push([c, r]); else keep.push(g[c][r]); }
+      const add = []; for (let i = 0; i < CFG.rows - keep.length; i++) { const x = newCell(rnd, fs); add.push(x); msum += x.m; }
+      g[c] = add.concat(keep); drops.push(add.length);
+    }
+    steps.push({ wins, hit, win: w, grid: g.map((col) => col.map((x) => ({ ...x }))), drops });
+  }
+  let nsc = 0, shots = 0; g.forEach((col) => col.forEach((x) => { if (x.s === SCAT) nsc++; }));
+  return { start, steps, tw, msum, nsc };
+}
+
+function bonusRound(rnd, startHeart) {
+  let left = CFG.fsStart, saves = 0, heart = startHeart || 0, total = 0, n = 0; const spins = [];
+  while (left > 0) {
+    const sp = spinGrid(rnd, true);
+    if (sp.tw <= 0 && saves < CFG.saves) { saves++; spins.push({ ...sp, saved: true, heart, win: 0, left, saves }); continue; }
+    left--; n++;
+    let win = 0; if (sp.tw > 0) { heart += sp.msum; win = sp.tw * (heart > 0 ? heart : 1); }
+    let retrig = 0; if (sp.nsc >= CFG.retrigSc) { left += CFG.retrigFs; retrig = CFG.retrigFs; }
+    total += win; let capped = false; if (total >= CFG.cap) { win -= total - CFG.cap; total = CFG.cap; capped = true; }
+    spins.push({ ...sp, saved: false, heart, win, total, left, retrig, saves, capped });
+    if (capped) break;
+  }
+  return { spins, total, heart };
+}
+
+// a full paid round: base spin (or a bonus buy), with any bonus it triggers
+// mode: 'base', 'ante' (Adrenaline Boost), or 'buy' with opt.buy = 'resus' | 'super' | 'critical'
+function playRound(rnd, mode, opt) {
+  if (mode === 'buy') { const B = CFG.buys[(opt && opt.buy) || 'resus']; const b = bonusRound(rnd, B.start); return { mode, buy: (opt && opt.buy) || 'resus', base: null, baseWin: 0, scWin: 0, bonus: b, total: Math.min(CFG.cap, b.total), capped: b.total >= CFG.cap }; }
+  const sp = spinGrid(rnd, mode === 'ante' ? 'ante' : false);
+  const baseWin = sp.tw > 0 ? sp.tw * (sp.msum > 0 ? sp.msum : 1) : 0;
+  let scWin = 0, bonus = null;
+  if (sp.nsc >= CFG.trigSc) { scWin = CFG.scPay[Math.min(sp.nsc, 6) - 4]; bonus = bonusRound(rnd, 0); }
+  let total = baseWin + scWin + (bonus ? bonus.total : 0), capped = false; if (total >= CFG.cap) { total = CFG.cap; capped = true; }
+  return { mode, base: sp, baseWin, scWin, bonus, total, capped };
+}
+
+// a fast seeded generator (sfc32) so a whole round replays exactly from its seed
+function sfc32(a, b, c, d) { return function () { a |= 0; b |= 0; c |= 0; d |= 0; const t = (((a + b) | 0) + d) | 0; d = (d + 1) | 0; a = b ^ (b >>> 9); b = (c + (c << 3)) | 0; c = (c << 21) | (c >>> 11); c = (c + t) | 0; return (t >>> 0) / 4294967296; }; }
+function rngFromHex(hex) { const w = [0, 8, 16, 24].map((i) => parseInt(hex.slice(i, i + 8), 16) >>> 0); const r = sfc32(w[0], w[1], w[2], w[3]); for (let i = 0; i < 12; i++) r(); return r; }
+
+const API = { CFG, SCAT, SHOT, NPAY, spinGrid, bonusRound, playRound, rngFromHex, payFor };
+if (typeof module !== 'undefined') module.exports = API; else root.CR = API;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+(() => {
+'use strict';
+const IMG = ["assets/a09_6ca883443e.webp", "assets/a10_b9ec875774.webp", "assets/a11_66e8e23031.webp", "assets/a12_8acb725a16.webp", "assets/a13_0cabeed557.webp", "assets/a14_c11b4e290c.webp", "assets/a15_40c8241fba.webp", "assets/a16_a714c9c29d.webp", "assets/a17_06902129d9.webp", "assets/a18_8e2f1a7380.webp", "assets/a19_1ac23fcac6.webp"], WORDS = { nice: 'assets/a20_a3cba89d25.webp', codeblue: 'assets/a21_cf8762fd79.webp', flatline: 'assets/a22_c4aa7120f9.webp' };
+const $ = (id) => document.getElementById(id), C = CR.CFG;
+const lite = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// ---------- currencies ----------
+const CUR = { USDT: { dec: 2, bal: 1000, bets: [0.2, 0.4, 0.6, 1, 2, 4, 6, 10, 20, 50, 100], bi: 3, sw: false },
+  PK: { dec: 0, bal: 200000, bets: [40, 80, 120, 200, 400, 800, 1200, 2000, 4000, 10000, 20000], bi: 3, sw: false },
+  GC: { dec: 0, bal: 250000, bets: [200, 400, 1000, 2000, 5000, 10000, 20000, 50000], bi: 2, sw: true },
+  SC: { dec: 2, bal: 100, bets: [0.2, 0.4, 0.6, 1, 2, 4, 6, 10, 20], bi: 3, sw: true } };
+const S = { cur: 'USDT', ante: false, introSeen: false, busy: false, turbo: false, auto: 0, muted: false, buyOn: true, seed: null, hash: null, client: '', nonce: 0, last: null, skip: null };
+const cu = () => CUR[S.cur], bet = () => cu().bets[cu().bi];
+const fmt = (n) => n.toLocaleString('en-US', { minimumFractionDigits: cu().dec, maximumFractionDigits: cu().dec });
+const money = (x) => Math.floor(x * bet() * Math.pow(10, cu().dec) + 1e-6) / Math.pow(10, cu().dec);
+const T = (ms) => (lite ? 0 : S.turbo ? ms * 0.45 : ms);
+const wait = (ms) => new Promise((r) => setTimeout(r, T(ms)));
+// ---------- provably fair ----------
+const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+const randHex = (n) => hex(crypto.getRandomValues(new Uint8Array(n)));
+const sha256 = async (s) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
+async function roundRng(seed, client, nonce) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(seed), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); return CR.rngFromHex(hex(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(client + ':' + nonce)))); }
+async function newSeed() { S.seed = randHex(32); S.hash = await sha256(S.seed); }
+// ---------- sound ----------
+let AC = null; const ac = () => (AC = AC || new (window.AudioContext || window.webkitAudioContext)());
+function tone(f, d, type, v, slide, delay) { if (S.muted) return; try { const a = ac(), t0 = a.currentTime + (delay || 0), o = a.createOscillator(), g = a.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t0 + d); g.gain.setValueAtTime(v || .1, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + d); o.connect(g).connect(a.destination); o.start(t0); o.stop(t0 + d); } catch (e) {} }
+function noise(d, v, hp) { if (S.muted) return; try { const a = ac(), b = a.createBuffer(1, a.sampleRate * d, a.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length); const s = a.createBufferSource(), g = a.createGain(), f = a.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp || 200; s.buffer = b; g.gain.value = v || .2; s.connect(f).connect(g).connect(a.destination); s.start(); } catch (e) {} }
+const sfx = { land: (c) => tone(140 + c * 12, .09, 'triangle', .07, 70), win: (n) => [0, .07, .14].forEach((d, i) => tone(520 + n * 60 + i * 180, .16, 'sine', .07, null, d)), burst: () => noise(.18, .14, 900), shot: () => tone(900, .25, 'sawtooth', .05, 1800), beat: () => { tone(60, .14, 'sine', .25, 40); tone(55, .12, 'sine', .2, 40, .16); }, zap: () => { noise(.4, .35, 300); tone(80, .5, 'sawtooth', .12, 30); }, scatter: (i) => tone(660 + i * 110, .3, 'square', .05), big: () => [0, .12, .24, .36].forEach((d, i) => tone(440 * Math.pow(1.26, i), .35, 'square', .05, null, d)) };
+// ---------- grid geometry ----------
+const grid = $('grid'); let cs = 100, cells = [];
+function sizeGrid() { const app = $('app').getBoundingClientRect(), narrow = innerWidth <= 900;
+  const maxW = narrow ? Math.min(innerWidth - 50, 560) : Math.min(innerWidth - 2 * 230 - 60, 820), maxH = narrow ? innerWidth * 0.8 : innerHeight - 345;
+  cs = Math.floor(Math.max(44, Math.min(maxW / 6, maxH / 5))); grid.style.setProperty('--cs', cs + 'px'); grid.style.setProperty('--gw', cs * 6 + 'px'); document.documentElement.style.setProperty('--gwh', cs * 3 + 'px'); grid.style.setProperty('--gh', cs * 5 + 'px');
+  cells.forEach((col, c) => col.forEach((el, r) => place(el, c, r, false))); }
+addEventListener('resize', sizeGrid);
+// the two characters stand in the free space outside the controls; shrink to fit, hide if too small
+function placeChars() { const app = $('app'), L = app.querySelector('.left').getBoundingClientRect(), Rt = app.querySelector('.right').getBoundingClientRect(), narrow = innerWidth <= 900;
+  [['charL', L.left - 14, (w) => Math.max(0, L.left - 14 - w)], ['charR', innerWidth - Rt.right - 14, () => Rt.right + 14]].forEach(([id, room, x]) => { const e = $(id);
+    if (narrow || !e.naturalWidth) { e.classList.remove('show'); return; } const ar = e.naturalWidth / e.naturalHeight; let h = Math.min(innerHeight * 0.88, 860), w = h * ar;
+    if (w > room) { w = room; h = w / ar; } if (h < innerHeight * 0.42 || w < 80) { e.classList.remove('show'); return; }
+    e.style.height = h + 'px'; e.style.left = x(w) + 'px'; e.classList.add('show'); }); }
+addEventListener('resize', () => setTimeout(placeChars, 30)); ['charL', 'charR'].forEach((id) => $(id).addEventListener('load', placeChars));
+function place(el, c, r, anim, ms, delay) { const t = 'translate(' + c * cs + 'px,' + r * cs + 'px)'; el.style.setProperty('--t', t);
+  el.style.transition = anim ? 'transform ' + T(ms || 380) + 'ms cubic-bezier(.3,1.35,.5,1) ' + T(delay || 0) + 'ms' : 'none'; el.style.transform = t; }
+function mk(x) { const el = document.createElement('div'); const low = x.s >= 4 && x.s <= 8; el.className = 'cell' + (low ? ' low' : ''); el.innerHTML = '<img src="' + IMG[x.s] + '" alt="">' + (x.s === CR.SHOT ? '<span class="badge">×' + x.m + '</span>' : ''); el.dataset.s = x.s; el.dataset.m = x.m; return el; }
+async function dropIn(g0) { // old symbols fall away, then the new grid drops column by column
+  const old = cells.flat(); old.forEach((el, i) => { el.style.transition = 'transform ' + T(260) + 'ms ease-in, opacity ' + T(260) + 'ms'; el.style.transform = (el.style.getPropertyValue('--t') || '') + ' translateY(' + cs * 6 + 'px)'; el.style.opacity = '0'; });
+  await wait(old.length ? 200 : 0); old.forEach((el) => el.remove());
+  cells = g0.map((col, c) => col.map((x, r) => { const el = mk(x); grid.appendChild(el); place(el, c, r - 6, false); return el; }));
+  void grid.offsetWidth; cells.forEach((col, c) => col.forEach((el, r) => place(el, c, r, true, 420, c * 70 + (4 - r) * 20)));
+  for (let c = 0; c < 6; c++) setTimeout(() => sfx.land(c), T(c * 70 + 300));
+  await wait(6 * 70 + 520); }
+function popAt(c, r, text) { const p = document.createElement('div'); p.className = 'pop'; p.textContent = text; p.style.left = Math.min(Math.max((c + .5) * cs, cs * 1.3), cs * 4.7) + 'px'; p.style.top = (r + .5) * cs + 'px'; $('wl').appendChild(p); setTimeout(() => p.remove(), 1100); }
+function sparks(c, r, color) { if (lite) return; for (let i = 0; i < 7; i++) { const s = document.createElement('i'); s.className = 'spark'; s.style.color = color || '#fff'; s.style.left = (c + .5) * cs + 'px'; s.style.top = (r + .5) * cs + 'px'; s.style.setProperty('--dx', (Math.random() - .5) * cs * 1.4 + 'px'); s.style.setProperty('--dy', (Math.random() - .5) * cs * 1.4 + 'px'); $('wl').appendChild(s); setTimeout(() => s.remove(), 650); } }
+const COL = ['#ff4a55', '#b47cff', '#5aa8ff', '#5fe07a', '#ff4a55', '#5aa8ff', '#5fe07a', '#ffd36b', '#ffffff'];
+async function playTumbles(sp, onWin) { // highlight, burst, refill for each tumble step
+  for (const st of sp.steps) {
+    const hitSet = new Set(st.hit.map(([c, r]) => c + ':' + r)); cells.forEach((col, c) => col.forEach((el, r) => { if (hitSet.has(c + ':' + r)) el.classList.add('win'); else el.classList.add('dim'); }));
+    sfx.win(st.wins.length); st.wins.forEach((w) => tallyAdd('<img src="' + IMG[w.s] + '" alt=""><span>' + w.n + '× <i>' + C.names[w.s] + '</i></span><b>' + fmt(money(w.pay)) + '</b>')); st.wins.forEach((w) => { const [c, r] = st.hit.find(([c2, r2]) => +cells[c2][r2].dataset.s === w.s); popAt(c, r, w.n + '× ' + C.names[w.s] + ' ' + fmt(money(w.pay))); });
+    onWin(st); await wait(900);
+    sfx.burst(); cells.forEach((col, c) => col.forEach((el, r) => { el.classList.remove('dim'); if (hitSet.has(c + ':' + r)) { sparks(c, r, COL[+el.dataset.s]); el.classList.remove('win'); el.style.transition = ''; el.classList.add('burst'); el.style.transform = el.style.getPropertyValue('--t') + ' scale(1.5)'; } }));
+    await wait(300);
+    // survivors fall, new symbols drop from above
+    cells = cells.map((col, c) => { const keep = col.filter((el, r) => !hitSet.has(c + ':' + r)); col.filter((el, r) => hitSet.has(c + ':' + r)).forEach((el) => el.remove());
+      const d = st.drops[c], fresh = st.grid[c].slice(0, d).map((x, i) => { const el = mk(x); grid.appendChild(el); place(el, c, i - d, false); return el; });
+      return fresh.concat(keep); });
+    void grid.offsetWidth; cells.forEach((col, c) => col.forEach((el, r) => place(el, c, r, true, 380, c * 30)));
+    await wait(560); }
+}
+// ---------- clearer wins ----------
+const W = { amt: 0 };
+function gwin(x) { W.amt = x; $('gwinAmt').textContent = fmt(money(x)); $('gwin').classList.toggle('on', x > 0); }
+function tallyReset(title) { $('tally').innerHTML = '<div class="h"><span>' + (title || 'THIS SPIN') + '</span><span>PAYS</span></div>'; }
+function tallyAdd(html, cls) { const d = document.createElement('div'); d.className = 't' + (cls ? ' ' + cls : ''); d.innerHTML = html; $('tally').appendChild(d); $('tally').scrollTop = 1e6; }
+async function equation(a, m, r, hr) { const e = $('eq'); e.innerHTML = '<span>' + (hr ? '<small style="font:700 .25em var(--mono);letter-spacing:.2em;display:block;color:var(--sub)">WIN</small>' : '') + fmt(money(a)) + '</span><span class="m">' + (hr ? '<small style="font:700 .25em var(--mono);letter-spacing:.2em;display:block;color:#ffb3b8">HEART RATE</small>' : '') + '× ' + m + '</span><span class="r">= ' + fmt(money(r)) + '</span>'; const sp = [...e.children];
+  for (const x of sp) { x.classList.add('in'); sfx.shot(); await wait(380); } flash(); await wait(800); e.innerHTML = ''; }
+async function splash(x) { if (x <= 0) return; if (x >= 3) hype(); $('splashAmt').textContent = fmt(money(x)); const s = $('splash'); s.classList.add('on'); sfx.win(3); await wait(1300); s.classList.remove('on'); await wait(200); }
+function delta(x) { const d = $('delta'); d.textContent = '+' + fmt(money(x)); d.classList.add('on'); clearTimeout(W.dt); W.dt = setTimeout(() => d.classList.remove('on'), 3500); }
+// ---------- the heart-rate meter ----------
+const HR = { bpm: 72, mode: 'calm', val: 0 };
+function setHR(v, label) { HR.val = v; const e = $('hrVal'); e.textContent = '×' + v; e.classList.add('bump'); setTimeout(() => e.classList.remove('bump'), 220); if (label) $('hrLbl').textContent = label;
+  const b = $('hrbigV'); b.textContent = '×' + v; b.classList.add('bump'); setTimeout(() => b.classList.remove('bump'), 240); }
+// teaching captions: each shows the first time its moment happens in a bonus
+const COACH = { seen: {} }; let coachT = null;
+function coach(key, text, ms) { if (COACH.seen[key]) return Promise.resolve(); COACH.seen[key] = 1; const c = $('coach'); c.textContent = text; c.classList.add('on'); clearTimeout(coachT); coachT = setTimeout(() => c.classList.remove('on'), T(ms || 3600)); return wait(1500); }
+// a shot's value flies from its cell into the meter
+function flyTo(el, target, text) { return new Promise((res) => { if (lite) return res(); const a = el.getBoundingClientRect(), b = target.getBoundingClientRect(), f = document.createElement('div'); f.className = 'fly'; f.textContent = text;
+  f.style.left = a.left + a.width / 2 - 20 + 'px'; f.style.top = a.top + a.height / 2 - 14 + 'px'; document.body.appendChild(f); void f.offsetWidth;
+  f.style.transform = 'translate(' + (b.left + b.width / 2 - a.left - a.width / 2) + 'px,' + (b.top + b.height / 2 - a.top - a.height / 2) + 'px) scale(1.4)'; f.style.opacity = '.2';
+  setTimeout(() => { f.remove(); res(); }, T(560)); }); }
+(() => { const c = $('ecg'), x = c.getContext('2d'); let W = 0, H = 0, buf = [], t = 0;
+  const size = () => { const r = c.getBoundingClientRect(); W = c.width = Math.max(10, Math.round(r.width * devicePixelRatio)); H = c.height = Math.max(10, Math.round(r.height * devicePixelRatio)); buf = new Array(W).fill(H / 2); };
+  size(); addEventListener('resize', size);
+  const beat = (ph) => (ph < .1 ? Math.sin(ph / .1 * Math.PI) * .08 : ph < .16 ? 0 : ph < .19 ? -.12 : ph < .23 ? 1 : ph < .27 ? -.3 : ph < .45 ? 0 : ph < .6 ? Math.sin((ph - .45) / .15 * Math.PI) * .18 : 0);
+  const step = () => { if (!document.hidden && W) { const red = document.body.classList.contains('codered'), per = 60 / (red ? Math.min(180, 110 + HR.val) : 72); for (let i = 0; i < 3; i++) { t += 1 / 120; buf.push(H / 2 - beat((t / per) % 1) * H * .4); buf.shift(); }
+      x.clearRect(0, 0, W, H); x.lineWidth = 2 * devicePixelRatio; x.strokeStyle = red ? '#ff6b72' : '#5FE0D2'; x.shadowColor = x.strokeStyle; x.shadowBlur = 6; x.beginPath(); buf.forEach((y, i) => (i ? x.lineTo(i, y) : x.moveTo(i, y))); x.stroke(); }
+    requestAnimationFrame(step); };
+  if (!lite) requestAnimationFrame(step); })();
+(() => { if (lite) return; const c = $('dust'), x = c.getContext('2d'); let W, H, P = [];
+  const size = () => { W = c.width = innerWidth; H = c.height = innerHeight; P = Array.from({ length: 50 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: .5 + Math.random() * 1.4, vx: (Math.random() - .5) * .1, vy: -.04 - Math.random() * .1, a: .06 + Math.random() * .25 })); };
+  size(); addEventListener('resize', size);
+  const tick = () => { if (!document.hidden) { x.clearRect(0, 0, W, H); const red = document.body.classList.contains('codered'); for (const p of P) { p.x += p.vx; p.y += p.vy; if (p.y < -5) { p.y = H + 5; p.x = Math.random() * W; } x.beginPath(); x.arc(p.x, p.y, p.r, 0, 6.283); x.fillStyle = (red ? 'rgba(255,150,150,' : 'rgba(190,240,235,') + p.a + ')'; x.fill(); } } requestAnimationFrame(tick); }; requestAnimationFrame(tick); })();
+// ---------- multipliers fly into the meter ----------
+async function shotsToMeter(addTo, label) { const shots = []; cells.forEach((col, c) => col.forEach((el, r) => { if (+el.dataset.s === CR.SHOT) shots.push([el, c, r]); }));
+  const target = document.body.classList.contains('codered') ? $('hrbigV') : $('hrVal');
+  let v = addTo; for (const [el, c, r] of shots) { el.classList.add('zap'); sfx.shot(); zapNurse(); await flyTo(el, target, '+×' + el.dataset.m); v += +el.dataset.m; setHR(v, label); tone(1400, .08, 'square', .04); await wait(120); }
+  return v; }
+function shotsDead() { let n = 0; cells.forEach((col, c) => col.forEach((el, r) => { if (+el.dataset.s === CR.SHOT) { el.classList.add('dead'); popAt(c, r, 'NO WIN · NOT ADDED'); n++; } })); return n; }
+// ---------- big wins ----------
+const TIERS = [[100, 'flatline'], [50, 'codeblue'], [25, 'shock'], [10, 'nice']];
+const SHOWER = { on: false, n: 0 };
+(() => { const c = $('shower'), x = c.getContext('2d'); let P = [], W = 0, H = 0; const imgs = [4, 5, 6, 7, 8, 10].map((k) => { const i = new Image(); i.src = IMG[k]; return i; });
+  const size = () => { W = c.width = innerWidth; H = c.height = innerHeight; }; size(); addEventListener('resize', size);
+  const add = () => P.push({ x: Math.random() * W, y: -60, vx: (Math.random() - .5) * 3, vy: 3 + Math.random() * 5, r: Math.random() * 6.28, vr: (Math.random() - .5) * .2, s: 34 + Math.random() * 40, i: imgs[Math.floor(Math.random() * imgs.length)] });
+  const tick = () => { if (SHOWER.on || P.length) { x.clearRect(0, 0, W, H); if (SHOWER.on) for (let k = 0; k < SHOWER.n; k++) add();
+      P = P.filter((p) => p.y < H + 80); for (const p of P) { p.x += p.vx; p.y += p.vy; p.vy += .12; p.r += p.vr; x.save(); x.translate(p.x, p.y); x.rotate(p.r); if (p.i.complete) x.drawImage(p.i, -p.s / 2, -p.s / 2, p.s, p.s); x.restore(); } } requestAnimationFrame(tick); };
+  if (!lite) requestAnimationFrame(tick); })();
+async function bigWin(x) { const reached = [[10, 'nice'], [25, 'shock'], [50, 'codeblue'], [100, 'flatline']].filter(([m]) => x >= m); if (!reached.length) return;
+  const bw = $('bigwin'), amt = $('bwAmt'), total = money(x); bw.classList.add('on'); let skipped = false; S.skip = () => (skipped = true); SHOWER.on = true; hype();
+  for (let i = 0; i < reached.length; i++) { const k = reached[i][1]; bw.className = 'bigwin on t-' + k; SHOWER.n = 1 + i;
+    $('bwWord').innerHTML = k === 'shock' ? '<div class="shockw">SHOCK</div>' : '<img src="' + WORDS[k] + '" alt="' + k.toUpperCase() + '">'; sfx.big();
+    const from = i ? money(reached[i][0]) : 0, to = i === reached.length - 1 ? total : money(reached[i + 1][0]), per = T(reached.length > 1 ? 1500 : 2200), t0 = performance.now(); skipped = false;
+    await new Promise((res) => { const f = (now) => { const k2 = skipped ? 1 : Math.min(1, (now - t0) / Math.max(1, per)), v = from + (to - from) * k2; amt.textContent = fmt(v); $('bwX').textContent = Math.floor(v / bet()) + '× BET'; if (k2 < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }); }
+  amt.textContent = fmt(total); $('bwX').textContent = (x >= 100 ? Math.round(x) : x.toFixed(1)) + '× BET'; await new Promise((r) => { S.skip = r; setTimeout(r, T(1800)); }); SHOWER.on = false; bw.className = 'bigwin'; S.skip = null; }
+
+$('bigwin').addEventListener('click', () => S.skip && S.skip());
+// ---------- overlays ----------
+const openOv = (id) => new Promise((res) => { const o = $(id); o.classList.add('on'); o.dataset.res = '1'; o._res = res; });
+const closeOv = (id, v) => { const o = $(id); o.classList.remove('on'); if (o._res) { const r = o._res; o._res = null; r(v); } };
+function message(t, p) { $('mT').textContent = t; $('mP').textContent = p; return openOv('ovMsg'); }
+$('bMsgOk').addEventListener('click', () => closeOv('ovMsg'));
+// ---------- HUD ----------
+function hud(winX) { $('bal').textContent = fmt(cu().bal); $('bet').textContent = fmt(bet() * (S.ante ? C.anteCost : 1)); $('buyCost').textContent = 'from ' + fmt(bet() * C.buys.resus.price); document.body.classList.toggle('boost', S.ante); $('curchip').textContent = S.cur + (cu().sw ? ' · SWEEPSTAKES' : '');
+  if (winX !== undefined) $('win').textContent = fmt(money(winX)); $('bBuy').disabled = S.busy || !S.buyOn; $('bBuy').style.display = S.buyOn ? '' : 'none';
+  $('bSpin').disabled = S.busy && !S.auto; $('bMinus').disabled = S.busy; $('bPlus').disabled = S.busy; document.body.classList.toggle('sw', cu().sw); }
+const setMsg = (h) => ($('msg').innerHTML = h);
+$('bMinus').addEventListener('click', () => { if (S.busy) return; cu().bi = Math.max(0, cu().bi - 1); hud(); });
+$('bPlus').addEventListener('click', () => { if (S.busy) return; cu().bi = Math.min(cu().bets.length - 1, cu().bi + 1); hud(); });
+// ---------- a round ----------
+async function round(mode, buyKey) { if (S.busy) return; if (mode === 'base' && S.ante) mode = 'ante'; buyKey = buyKey || 'resus'; const cost = bet() * (mode === 'buy' ? C.buys[buyKey].price : mode === 'ante' ? C.anteCost : 1);
+  if (cost > cu().bal + 1e-9) { S.auto = 0; await message('Not enough balance', 'Lower your bet or top up to keep playing.'); return; }
+  S.busy = true; cu().bal = Math.round((cu().bal - cost) * 1e6) / 1e6; hud(0); $('bSpin').classList.add('spinning');
+  if (!S.seed) await newSeed(); S.nonce += 1; const seed = S.seed, hash = S.hash, nonce = S.nonce, rnd = await roundRng(seed, S.client, nonce); await newSeed();
+  const R = CR.playRound(rnd, mode, { buy: buyKey }); S.last = { seed, hash, client: S.client, nonce, mode, buy: buyKey, total: R.total, bet: bet(), cur: S.cur }; S.paid = mode === 'buy' ? cost : 0; S.buyKey = mode === 'buy' ? buyKey : null;
+  let shown = 0; setHR(0, 'ADRENALINE'); tallyReset(mode === 'buy' ? 'RESUS' : 'THIS SPIN'); gwin(0);
+  if (mode !== 'buy') {
+    setMsg(mode === 'ante' ? 'BOOSTED SPIN · 2× RESUS CHANCE' : 'GOOD LUCK'); await dropIn(R.base.start);
+    let tw = 0; await playTumbles(R.base, (st) => { tw += st.win; shown = tw; hud(tw); gwin(tw); setMsg('<b>' + st.wins.map((w) => w.n + '× ' + C.names[w.s]).join(' · ') + '</b> pays ' + fmt(money(tw))); });
+    if (R.baseWin > 0 && R.base.msum > 0) { const m = await shotsToMeter(0, 'ADRENALINE'); tallyAdd('<img src="' + IMG[CR.SHOT] + '" alt=""><span>ADRENALINE</span><b>× ' + m + '</b>', 'mul'); await equation(R.base.tw, m, R.baseWin); shown = R.baseWin; hud(shown); gwin(shown); setMsg('<b>' + fmt(money(R.base.tw)) + ' × ' + m + '</b> = ' + fmt(money(R.baseWin))); }
+    else if (R.base.msum > 0) setMsg('Adrenaline without a win does nothing this spin');
+    if (R.base.nsc >= C.trigSc) { await scatterShow(); shown += R.scWin; hud(shown); gwin(shown); tallyAdd('<img src="' + IMG[CR.SCAT] + '" alt=""><span>' + R.base.nsc + '× <i>Defibrillator</i></span><b>' + fmt(money(R.scWin)) + '</b>'); setMsg('<b>' + R.base.nsc + ' DEFIBRILLATORS</b> pay ' + fmt(money(R.scWin)) + ' and start RESUS'); }
+    if (!R.bonus) { if (R.total > 0) tallyAdd('<span></span><span>TOTAL</span><b>' + fmt(money(R.total)) + '</b>', 'tot'); if (R.total >= 10) await bigWin(R.total); else await splash(R.total); if (R.total > 0) setMsg('WIN <b>' + fmt(money(R.total)) + '</b>'); else setMsg('NO WIN · PRESS SPIN'); }
+  }
+  if (R.bonus) { if (S.auto) S.auto = 0; if (mode === 'buy') await chargeSequence(); await runBonus(R, shown); }
+  cu().bal = Math.round((cu().bal + money(R.total)) * 1e6) / 1e6; hud(R.total); if (R.total > 0) delta(R.total); if (R.capped) await message('MAX WIN', 'You hit the 5,000× maximum win.');
+  $('bSpin').classList.remove('spinning'); S.busy = false; hud(R.total);
+  if (S.auto > 0) { S.auto--; $('bAuto').textContent = S.auto ? 'AUTO ' + S.auto : 'AUTO'; $('bAuto').classList.toggle('on', S.auto > 0); setTimeout(() => S.auto >= 0 && round('base'), T(350)); } }
+function hype() { ['charL', 'charR'].forEach((id) => { const e = $(id); e.classList.remove('hype'); void e.offsetWidth; e.classList.add('hype'); }); }
+function zapNurse() { const e = $('charR'); e.classList.add('zap'); setTimeout(() => e.classList.remove('zap'), 400); }
+function flash() { const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
+async function scatterShow() { let i = 0; for (const col of cells) for (const el of col) if (+el.dataset.s === CR.SCAT) { el.classList.add('sc'); sfx.scatter(i++); await wait(160); } await wait(900); cells.flat().forEach((el) => el.classList.remove('sc')); }
+async function runBonus(R, before) { const B = R.bonus;
+  const startH = S.buyKey ? C.buys[S.buyKey].start : 0;
+  $('actName').textContent = S.buyKey ? ({ resus: 'RESUS', super: 'SUPER RESUS', critical: 'CRITICAL RESUS' })[S.buyKey] + ' ACTIVE' : 'RESUS ACTIVE'; $('actPaid').textContent = S.buyKey ? 'PAID ' + fmt(S.paid) : 'FREE SPINS';
+  await resusIntro(startH);
+  document.body.classList.add('codered'); COACH.seen = {}; sfx.beat(); setHR(startH, 'HEART RATE'); let fsTotal = C.fsStart; $('hudFs').textContent = '0 / ' + fsTotal; $('hudTotal').textContent = fmt(0); let paid = 0; const pads = [...$('paddles').children]; pads.forEach((p) => p.classList.remove('used'));
+  $('fsLeft').textContent = C.fsStart; $('fsWin').textContent = fmt(0);
+  let fsN = 0; for (const sp of B.spins) {
+    if (!sp.saved) fsN++; $('hudFs').textContent = fsN + ' / ' + fsTotal; tallyReset(sp.saved ? 'RESPIN (DEFIB)' : 'FREE SPIN ' + fsN); gwin(0); await dropIn(sp.start); let tw = 0;
+    await playTumbles(sp, (st) => { tw += st.win; gwin(tw); setMsg('<b>' + st.wins.map((w) => w.n + '× ' + C.names[w.s]).join(' · ') + '</b> pays ' + fmt(money(tw))); });
+    if (sp.tw <= 0 && sp.msum > 0) { shotsDead(); await coach('dead', 'Shots only count on a winning spin. These are not added.'); }
+    if (sp.saved) { $('shockmsg').classList.remove('on'); void $('shockmsg').offsetWidth; $('shockmsg').classList.add('on'); flash(); sfx.zap(); pads[sp.saves - 1].classList.add('used'); setMsg('DEAD SPIN · <b>DEFIB SAVE ' + sp.saves + ' OF 3</b> · RESPIN'); await wait(1100); continue; }
+    if (sp.tw > 0) { if (sp.msum > 0) { await shotsToMeter(HR.val, 'HEART RATE'); await coach('added', 'Added to your heart rate. It stays for the rest of Resus.'); }
+      if (sp.heart > 0) { tallyAdd('<img src="' + IMG[CR.SHOT] + '" alt=""><span>HEART RATE</span><b>× ' + sp.heart + '</b>', 'mul'); await equation(sp.tw, sp.heart, sp.win, true); await coach('mult', 'Every win in Resus is multiplied by your heart rate.'); }
+      paid += sp.win; $('fsWin').textContent = fmt(money(paid)); $('hudTotal').textContent = fmt(money(paid)); hud(before + paid); gwin(sp.win); tallyAdd('<span></span><span>SPIN WIN</span><b>' + fmt(money(sp.win)) + '</b>', 'tot');
+      setMsg('<b>' + fmt(money(sp.tw)) + (sp.heart > 0 ? ' × ' + sp.heart : '') + '</b> = ' + fmt(money(sp.win)) + ' · BONUS ' + fmt(money(paid))); await wait(500); }
+    else setMsg('NO WIN');
+    if (sp.retrig) { fsTotal += sp.retrig; $('hudFs').textContent = fsN + ' / ' + fsTotal; await scatterShow(); setMsg('<b>+' + sp.retrig + ' FREE SPINS</b>'); }
+    $('fsLeft').textContent = sp.left; await wait(300); if (sp.capped) break; }
+  document.body.classList.remove('codered'); $('outroAmt').textContent = fmt(money(B.total)); await bigWin(B.total); await resusOutro(B.total, fsN, HR.val); setMsg('RESUS PAID <b>' + fmt(money(B.total)) + '</b>'); }
+async function chargeSequence() { const ch = $('charge'), arc = $('arc'), j = $('joules'); if (lite) return;
+  ch.classList.add('on'); $('clear').classList.remove('on'); $('chLab').textContent = 'CHARGING'; arc.style.strokeDashoffset = 540;
+  const steps = [200, 300, 360]; let last = 0;
+  for (const J of steps) { const t0 = performance.now(), dur = T(650); tone(200 + last, dur / 1000, 'sawtooth', .05, 200 + J * 2);
+    await new Promise((res) => { const f = (now) => { const k = Math.min(1, (now - t0) / Math.max(1, dur)), v = last + (J - last) * k; j.textContent = Math.round(v) + ' J'; arc.style.strokeDashoffset = 540 - 540 * v / 360; if (k < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+    last = J; tone(1200, .08, 'square', .05); await wait(220); }
+  $('chLab').textContent = 'STAND CLEAR'; await wait(350); $('clear').classList.add('on'); sfx.zap(); flash(); document.body.classList.add('shake'); setTimeout(() => document.body.classList.remove('shake'), 520); await wait(800);
+  ch.classList.remove('on');
+  // four defibrillators slam onto the reels
+  const filler = CR.spinGrid(CR.rngFromHex(randHex(16)), false).start.map((col) => col.map((x) => (x.s === CR.SCAT || x.s === CR.SHOT ? { s: 8, m: 0 } : x)));
+  const spots = []; while (spots.length < 4) { const c = Math.floor(Math.random() * 6), r = Math.floor(Math.random() * 5); if (!spots.some(([a, b]) => a === c)) spots.push([c, r]); }
+  spots.forEach(([c, r]) => (filler[c][r] = { s: CR.SCAT, m: 0 })); spots.forEach(([c, r]) => (filler[c][r].drop = 1));
+  const keep = filler.map((col) => col.map((x) => (x.drop ? { s: 8, m: 0 } : x))); await dropIn(keep);
+  for (const [c, r] of spots.sort((a, b) => a[0] - b[0])) { const old = cells[c][r]; const el = mk({ s: CR.SCAT, m: 0 }); grid.appendChild(el); place(el, c, r - 6, false); void el.offsetWidth; place(el, c, r, true, 300); old.remove(); cells[c][r] = el;
+    await wait(300); sfx.scatter(spots.indexOf(spots.find((s) => s[0] === c))); tone(70, .2, 'sine', .3, 40); sparks(c, r, '#ff3b47'); }
+  cells.flat().forEach((el) => { if (+el.dataset.s === CR.SCAT) el.classList.add('sc'); else el.classList.add('dim'); }); await wait(1300); cells.flat().forEach((el) => el.classList.remove('sc', 'dim')); }
+// ---------- the RESUS intro: flatline, CLEAR!, the reward, then a live demo of the heart rate ----------
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const ECGB = (ph) => (ph < .1 ? Math.sin(ph / .1 * Math.PI) * .08 : ph < .16 ? 0 : ph < .19 ? -.15 : ph < .23 ? 1 : ph < .27 ? -.35 : ph < .45 ? 0 : ph < .6 ? Math.sin((ph - .45) / .15 * Math.PI) * .2 : 0);
+function lineLoop(cv, st) { // draws a full-width monitor line; st.mode: 'sweep' (flat line crossing) | 'beat' | 'calm'
+  const x = cv.getContext('2d'); const t0 = performance.now();
+  const f = (now) => { if (st.stop) return; const W = cv.width = cv.clientWidth * devicePixelRatio, H = cv.height = cv.clientHeight * devicePixelRatio, t = (now - t0) / 1000;
+    x.clearRect(0, 0, W, H); x.lineWidth = 2.5 * devicePixelRatio; x.strokeStyle = st.col; x.shadowColor = st.col; x.shadowBlur = 14; x.globalAlpha = st.alpha; x.beginPath();
+    const yb = H * st.y;
+    if (st.mode === 'sweep') { const k = Math.min(1, t / st.dur); x.moveTo(0, yb); x.lineTo(W * k, yb); x.stroke(); x.globalAlpha = 1; x.fillStyle = st.col; x.beginPath(); x.arc(W * k, yb, 4 * devicePixelRatio, 0, 7); x.fill(); }
+    else { const per = 60 / st.bpm, span = 2.6; for (let i = 0; i <= W; i += 3) { const tt = t - span + span * i / W, y = ECGB(((tt / per) % 1 + 1) % 1); const py = yb - y * H * st.amp; i ? x.lineTo(i, py) : x.moveTo(i, py); } x.stroke(); }
+    requestAnimationFrame(f); };
+  requestAnimationFrame(f); }
+const DEMO = { shot1: 5, shot2: 7 };
+function demoGrid() { const g = $('dmGrid'); g.innerHTML = [2, 8, 2, 2, 'S', 5].map((k) => '<div class="' + (k === 'S' ? 'shot' : 'sym') + '" data-k="' + k + '"><img src="' + IMG[k === 'S' ? CR.SHOT : k] + '" alt="">' + (k === 'S' ? '<span class="bdg">×' + DEMO.shot1 + '</span>' : '') + '</div>').join(''); return g; }
+async function demoLoop(tok) {
+  const caps = ['Adrenaline shots count when they land on a <b>winning</b> spin', 'Each one adds to your heart rate, and it <b>never resets</b> during Resus', '<b>Every win is multiplied</b> by your heart rate'];
+  const cap = (i) => { $('dmCap').innerHTML = caps[i]; [...$('dmSteps').children].forEach((d, j) => d.classList.toggle('on', j === i)); };
+  while (!tok.stop) { const g = demoGrid(), cellsD = [...g.children], meter = $('dmMeter'), eq = $('dmEq'); meter.textContent = '×0'; eq.innerHTML = ''; cap(0);
+    await sleep(500); if (tok.stop) return;
+    cellsD.forEach((c) => { if (c.dataset.k === '2') c.classList.add('lit'); else if (c.dataset.k !== 'S') c.classList.add('dim'); }); await sleep(500);
+    const sh = cellsD.find((c) => c.dataset.k === 'S'); sh.classList.add('in'); await sleep(1300); if (tok.stop) return;
+    cap(1); sh.querySelector('.bdg').style.transition = 'transform .5s cubic-bezier(.5,0,.3,1),opacity .5s'; const a = sh.getBoundingClientRect(), b = meter.getBoundingClientRect();
+    sh.querySelector('.bdg').style.transform = 'translate(calc(-50% + ' + (b.left + b.width / 2 - a.left - a.width / 2) + 'px),calc(-50% + ' + (b.top + b.height / 2 - a.top - a.height / 2) + 'px)) scale(1.3)'; sh.querySelector('.bdg').style.opacity = '0';
+    await sleep(520); meter.textContent = '×' + DEMO.shot1; meter.classList.add('bump'); setTimeout(() => meter.classList.remove('bump'), 260); await sleep(700); if (tok.stop) return;
+    const b2 = sh.querySelector('.bdg'); b2.style.transition = 'none'; b2.style.transform = 'translate(-50%,-50%)'; b2.style.opacity = '1'; b2.textContent = '×' + DEMO.shot2; sh.classList.remove('in'); void sh.offsetWidth; sh.classList.add('in'); await sleep(700);
+    b2.style.transition = 'transform .5s cubic-bezier(.5,0,.3,1),opacity .5s'; b2.style.transform = 'translate(calc(-50% + ' + (b.left + b.width / 2 - a.left - a.width / 2) + 'px),calc(-50% + ' + (b.top + b.height / 2 - a.top - a.height / 2) + 'px)) scale(1.3)'; b2.style.opacity = '0';
+    await sleep(520); meter.textContent = '×' + (DEMO.shot1 + DEMO.shot2); meter.classList.add('bump'); setTimeout(() => meter.classList.remove('bump'), 260); await sleep(900); if (tok.stop) return;
+    cap(2); eq.innerHTML = '<span>2.00</span> <span class="m">× ' + (DEMO.shot1 + DEMO.shot2) + '</span> <span class="r">= ' + (2 * (DEMO.shot1 + DEMO.shot2)).toFixed(2) + '</span>';
+    for (const sp of eq.children) { sp.classList.add('in'); await sleep(450); } await sleep(1800); }
+}
+async function resusIntro(startH) { if (lite || S.turbo) return;
+  const full = !S.introSeen; S.introSeen = true; const tok = { stop: false, skip: false }, st = { mode: 'sweep', dur: .95, col: '#ff5a62', alpha: .9, y: .5, amp: .16 };
+  const ri = $('ri'), logo = $('riLogo'), cnt = $('riCount'), fs = $('riFs'), hb = $('riHeart'), demo = $('introSteps'), small = $('riSmall'), foot = $('riFoot');
+  [logo, cnt, fs, hb, demo, small, foot].forEach((e) => e.classList.remove('in')); hb.classList.toggle('show', startH > 0); demo.classList.toggle('show', full); $('howBtn').style.display = full ? 'none' : ''; $('riSkip').style.display = '';
+  $('introN').textContent = '0'; $('riHeartV').textContent = '×0';
+  const done = openOv('ovIntro'); lineLoop($('riLine'), st);
+  const skipAll = () => { tok.skip = true; logo.classList.add('in'); cnt.classList.add('in'); fs.classList.add('in'); $('introN').textContent = C.fsStart; if (startH) { hb.classList.add('in'); $('riHeartV').textContent = '×' + startH; } demo.classList.add('in'); small.classList.add('in'); foot.classList.add('in'); $('riSkip').style.display = 'none'; Object.assign(st, { mode: 'beat', bpm: 100, alpha: .22, y: .5, amp: .2 }); };
+  ri.onclick = (e) => { if (!e.target.closest('button') && !tok.skip) skipAll(); };
+  (async () => {
+    tone(1000, .95, 'sine', .05); await sleep(950); if (tok.skip) return;
+    $('riFl').classList.remove('go'); void $('riFl').offsetWidth; $('riFl').classList.add('go'); sfx.zap(); ri.classList.add('jolt'); setTimeout(() => ri.classList.remove('jolt'), 460);
+    Object.assign(st, { mode: 'beat', bpm: 100, alpha: .22, y: .5, amp: .2 }); logo.classList.add('in'); await sleep(650); if (tok.skip) return;
+    cnt.classList.add('in'); for (let i = 1; i <= C.fsStart; i++) { if (tok.skip) return; $('introN').textContent = i; tone(70 + i * 6, .07, 'sine', .18); await sleep(55); }
+    fs.classList.add('in'); tone(160, .25, 'square', .05); await sleep(380); if (tok.skip) return;
+    if (startH) { hb.classList.add('in'); for (let v = 0; v <= startH; v += Math.max(1, Math.round(startH / 12))) { if (tok.skip) return; $('riHeartV').textContent = '×' + v; tone(400 + v * 20, .05, 'square', .04); await sleep(45); } $('riHeartV').textContent = '×' + startH; sfx.shot(); await sleep(400); }
+    if (tok.skip) return; demo.classList.add('in'); small.classList.add('in'); await sleep(250); foot.classList.add('in'); $('riSkip').style.display = 'none'; tok.skip = true; })();
+  if (full) demoLoop(tok);
+  await done; tok.stop = true; tok.skip = true; st.stop = true; ri.onclick = null; }
+$('bStart').addEventListener('click', () => closeOv('ovIntro'));
+$('howBtn').addEventListener('click', () => { const tok = { stop: false }; $('introSteps').classList.add('show'); void $('introSteps').offsetWidth; $('introSteps').classList.add('in'); $('howBtn').style.display = 'none'; demoLoop(tok); const o = $('ovIntro'); const stopper = new MutationObserver(() => { if (!o.classList.contains('on')) { tok.stop = true; stopper.disconnect(); } }); stopper.observe(o, { attributes: true }); });
+// ---------- the PATIENT STABLE outro ----------
+async function resusOutro(total, spins, heart) { if (lite || S.turbo) return;
+  const st = { mode: 'beat', bpm: 64, col: '#5FE0D2', alpha: .5, y: .5, amp: .2 }, ro = $('ro'), parts = ['roTitle', 'roLab', 'outroAmt', 'roX', 'roStats', 'roFoot'].map($); parts.forEach((e) => e.classList.remove('in'));
+  $('outroAmt').textContent = fmt(0); $('roX').textContent = (total > 0 ? Math.round(total * 10) / 10 + '× YOUR BET' : ''); $('roSpins').textContent = spins; $('roHeart').textContent = '×' + heart;
+  const done = openOv('ovOutro'); lineLoop($('roLine'), st); let skip = false; const fin = () => { skip = true; parts.forEach((e) => e.classList.add('in')); $('outroAmt').textContent = fmt(money(total)); };
+  ro.onclick = (e) => { if (!e.target.closest('button')) fin(); };
+  (async () => { $('roTitle').classList.add('in'); tone(523, .5, 'sine', .06); await sleep(500); if (skip) return; $('roLab').classList.add('in'); $('outroAmt').classList.add('in');
+    const to = money(total), t0 = performance.now(), dur = Math.min(2200, 700 + to * 4); await new Promise((res) => { const f = (now) => { if (skip) return res(); const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); $('outroAmt').textContent = fmt(to * e); if (k < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+    if (skip) return; $('roX').classList.add('in'); [0, 1, 2].forEach((i) => tone(660 + i * 220, .2, 'sine', .05, null, i * .1)); await sleep(350); $('roStats').classList.add('in'); await sleep(300); $('roFoot').classList.add('in'); skip = true; })();
+  await done; st.stop = true; ro.onclick = null; }
+$('bOutro').addEventListener('click', () => closeOv('ovOutro'));
+// ---------- controls ----------
+$('bSpin').addEventListener('click', () => { if (S.auto) { S.auto = 0; $('bAuto').textContent = 'AUTO'; $('bAuto').classList.remove('on'); return; } round('base'); });
+// ---------- the Treatments cards ----------
+const CARD = { boost: { bpm: 90, mode: 'beat' }, resus: { bpm: 60, mode: 'revive' }, super: { bpm: 112, mode: 'beat' }, critical: { bpm: 162, mode: 'frantic' } };
+function menuPrices() { $('mBet').textContent = fmt(bet()) + ' ' + S.cur; $('pBoost').textContent = fmt(bet() * C.anteCost);
+  for (const k of ['resus', 'super', 'critical']) { const p = bet() * C.buys[k].price, b = document.querySelector('.cta[data-act="' + k + '"]'); $('p' + k[0].toUpperCase() + k.slice(1)).textContent = fmt(p); b.textContent = 'BUY ' + fmt(p); b.disabled = p > cu().bal + 1e-9; if (b.disabled) b.textContent = 'NOT ENOUGH BALANCE'; }
+  const bb = document.querySelector('.cta[data-act="boost"]'); bb.textContent = S.ante ? 'TURN OFF' : 'ACTIVATE · ' + fmt(bet() * C.anteCost) + ' / SPIN'; bb.classList.toggle('off', S.ante);
+  document.querySelector('.k-boost').classList.toggle('on', S.ante); }
+const deck = $('deck'), cards = [...deck.querySelectorAll('.tcard')];
+function unflip(except) { cards.forEach((c) => c !== except && c.classList.remove('flipped')); }
+function centred() { const r = deck.getBoundingClientRect(), mid = r.left + r.width / 2; let best = cards[0], d = 1e9; cards.forEach((c) => { const b = c.getBoundingClientRect(), x = Math.abs(b.left + b.width / 2 - mid); if (x < d) { d = x; best = c; } }); return best; }
+cards.forEach((card, i) => {
+  card.addEventListener('click', (e) => { if (e.target.closest('.cta,.bk')) return; const phone = innerWidth <= 900;
+    if (phone && centred() !== card) { card.scrollIntoView({ behavior: lite ? 'auto' : 'smooth', inline: 'center', block: 'nearest' }); return; }
+    unflip(card); card.classList.toggle('flipped'); if (card.classList.contains('flipped')) { const bpm = CARD[card.dataset.k].bpm; sfx.beat(); setTimeout(sfx.beat, 60000 / bpm); } });
+  card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); card.click(); } });
+  card.querySelector('.bk').addEventListener('click', () => card.classList.remove('flipped'));
+  // parallax: the art drifts against the card as the pointer moves
+  card.addEventListener('pointermove', (e) => { if (lite || e.pointerType !== 'mouse') return; const b = card.getBoundingClientRect(), x = (e.clientX - b.left) / b.width - .5, y = (e.clientY - b.top) / b.height - .5; card.querySelector('.art').style.transform = 'translate(' + (-x * 14) + 'px,' + (-y * 10) + 'px) scale(1.04)'; });
+  card.addEventListener('pointerleave', () => (card.querySelector('.art').style.transform = ''));
+});
+deck.addEventListener('scroll', () => { const c = centred(), i = cards.indexOf(c); [...$('dots').children].forEach((d, j) => d.classList.toggle('on', j === i));
+  if (!lite) cards.forEach((card) => { const b = card.getBoundingClientRect(), off = (b.left + b.width / 2 - innerWidth / 2) / innerWidth; card.querySelector('.art').style.transform = 'translateX(' + (-off * 40) + 'px) scale(1.06)'; }); }, { passive: true });
+// buying: the card flies to the centre and becomes the defibrillator charge
+async function pickCard(card) { const k = card.dataset.k; if (lite) return closeOv('ovMenu', k);
+  const b = card.getBoundingClientRect(), f = card.querySelector('.face.front').cloneNode(true); f.classList.add('flyer'); f.style.cssText += ';left:' + b.left + 'px;top:' + b.top + 'px;width:' + b.width + 'px;height:' + b.height + 'px;--c:' + getComputedStyle(card).getPropertyValue('--c');
+  card.classList.add('picked'); deck.classList.add('leaving'); document.body.appendChild(f); void f.offsetWidth; tone(180, .5, 'sawtooth', .05, 900);
+  f.style.transform = 'translate(' + (innerWidth / 2 - b.left - b.width / 2) + 'px,' + (innerHeight / 2 - b.top - b.height / 2) + 'px) scale(.55)'; f.style.opacity = '0';
+  await wait(560); f.remove(); card.classList.remove('picked', 'flipped'); deck.classList.remove('leaving'); closeOv('ovMenu', k); }
+document.querySelectorAll('#ovMenu .cta').forEach((btn) => btn.addEventListener('click', () => { const card = btn.closest('.tcard'), k = btn.dataset.act;
+  if (k === 'boost') { S.ante = !S.ante; menuPrices(); hud(); setMsg(S.ante ? '<b>ADRENALINE BOOST ON</b> · 1.25× bet · 2× Resus chance' : 'Adrenaline Boost off'); card.classList.remove('flipped'); if (S.ante) { tone(500, .3, 'sine', .08, 1200); } return; }
+  pickCard(card); }));
+$('bBuy').addEventListener('click', async () => { if (S.busy) return; menuPrices(); unflip(); deck.scrollLeft = 0; menuAnim(true); const k = await openOv('ovMenu'); menuAnim(false); if (k && k !== 'boost') { await wait(120); round('buy', k); } });
+$('mClose').addEventListener('click', () => closeOv('ovMenu', null)); $('ovMenu').addEventListener('click', (e) => { if (e.target.id === 'ovMenu') closeOv('ovMenu', null); });
+$('mMinus').addEventListener('click', () => { cu().bi = Math.max(0, cu().bi - 1); menuPrices(); hud(); }); $('mPlus').addEventListener('click', () => { cu().bi = Math.min(cu().bets.length - 1, cu().bi + 1); menuPrices(); hud(); });
+// live ECG strips (each card at its own heart rate) and the electric frame on Critical
+let menuRAF = null;
+function menuAnim(on) { cancelAnimationFrame(menuRAF); if (!on || lite) return; const t0 = performance.now();
+  const beat = (ph) => (ph < .1 ? Math.sin(ph / .1 * Math.PI) * .08 : ph < .16 ? 0 : ph < .19 ? -.15 : ph < .23 ? 1 : ph < .27 ? -.35 : ph < .45 ? 0 : ph < .6 ? Math.sin((ph - .45) / .15 * Math.PI) * .2 : 0);
+  const step = (now) => { const t = (now - t0) / 1000;
+    cards.forEach((card) => { const cv = card.querySelector('.ecg'), x = cv.getContext('2d'), W = cv.width = cv.clientWidth * devicePixelRatio, H = cv.height = cv.clientHeight * devicePixelRatio, cfg = CARD[card.dataset.k], col = getComputedStyle(card).getPropertyValue('--c').trim();
+      x.clearRect(0, 0, W, H); x.lineWidth = 2.2 * devicePixelRatio; x.strokeStyle = col; x.shadowColor = col; x.shadowBlur = 10; x.beginPath();
+      const per = 60 / cfg.bpm, span = 3.2;
+      for (let i = 0; i <= W; i += 2) { const tt = t - span + span * i / W; let y = beat(((tt / per) % 1 + 1) % 1);
+        if (cfg.mode === 'revive') { const cyc = ((tt % 4.2) + 4.2) % 4.2; y = cyc < 2.4 ? 0 : beat(((cyc - 2.4) / per) % 1); }
+        if (cfg.mode === 'frantic') y *= 1.15 + .15 * Math.sin(tt * 9);
+        const py = H * .55 - y * H * .42; i ? x.lineTo(i, py) : x.moveTo(i, py); }
+      x.stroke();
+      const head = card.querySelector('.arcs'); if (head) { const a = head.getContext('2d'), w = head.width = head.clientWidth * devicePixelRatio, h = head.height = head.clientHeight * devicePixelRatio; a.clearRect(0, 0, w, h);
+        for (let n = 0; n < 3; n++) { if (Math.random() < .35) continue; const side = Math.floor(Math.random() * 4), len = .18 + Math.random() * .25, st = Math.random() * (1 - len); a.beginPath(); a.lineWidth = (1 + Math.random() * 1.6) * devicePixelRatio; a.strokeStyle = 'rgba(200,230,255,.95)'; a.shadowColor = '#7fc4ff'; a.shadowBlur = 14;
+          for (let s2 = 0; s2 <= 12; s2++) { const u = st + len * s2 / 12, j = (Math.random() - .5) * 10 * devicePixelRatio, inset = 4 * devicePixelRatio; let px, py;
+            if (side === 0) { px = u * w; py = inset + Math.abs(j); } else if (side === 1) { px = w - inset - Math.abs(j); py = u * h; } else if (side === 2) { px = u * w; py = h - inset - Math.abs(j); } else { px = inset + Math.abs(j); py = u * h; }
+            s2 ? a.lineTo(px, py) : a.moveTo(px, py); } a.stroke(); } } });
+    menuRAF = requestAnimationFrame(step); };
+  menuRAF = requestAnimationFrame(step); }
+
+$('bTurbo').addEventListener('click', () => { S.turbo = !S.turbo; $('bTurbo').classList.toggle('on', S.turbo); });
+$('autoChoices').innerHTML = [10, 25, 50, 100].map((n) => '<button class="btn" type="button" data-n="' + n + '">' + n + '</button>').join('');
+$('bAuto').addEventListener('click', async () => { if (S.auto) { S.auto = 0; $('bAuto').textContent = 'AUTO'; $('bAuto').classList.remove('on'); return; } if (S.busy) return; const n = await openOv('ovAuto'); if (n) { S.auto = n - 1; $('bAuto').textContent = 'AUTO ' + S.auto; $('bAuto').classList.add('on'); round('base'); } });
+$('autoChoices').addEventListener('click', (e) => { const b = e.target.closest('button[data-n]'); if (b) closeOv('ovAuto', +b.dataset.n); }); $('bAutoNo').addEventListener('click', () => closeOv('ovAuto', 0));
+$('bSound').addEventListener('click', () => { S.muted = !S.muted; $('bSound').textContent = S.muted ? '🔇' : '🔊'; });
+document.addEventListener('keydown', (e) => { if (e.code !== 'Space' || e.target.tagName === 'INPUT') return; e.preventDefault(); if ($('bigwin').classList.contains('on')) return S.skip && S.skip(); const o = document.querySelector('.ov.on'); if (o) { if (o.id === 'ovIntro') closeOv('ovIntro'); if (o.id === 'ovOutro') closeOv('ovOutro'); return; } if (!S.busy) round('base'); });
+// rules and pay table
+function payTable() { $('pt').innerHTML = C.pay.map((p, k) => '<div><img src="' + IMG[k] + '" alt=""><span><b>' + C.names[k] + '</b><br>8-9: ' + fmt(money(p[0])) + '<br>10-11: ' + fmt(money(p[1])) + '<br>12+: ' + fmt(money(p[2])) + '</span></div>').join('') +
+  '<div><img src="' + IMG[CR.SCAT] + '" alt=""><span><b>Defibrillator</b><br>4: ' + fmt(money(3)) + '<br>5: ' + fmt(money(5)) + '<br>6: ' + fmt(money(100)) + '</span></div><div><img src="' + IMG[CR.SHOT] + '" alt=""><span><b>Adrenaline</b><br>×2 to ×500</span></div>'; }
+$('bInfo').addEventListener('click', () => { payTable(); $('pf').innerHTML = 'Provably fair. Next round seed hash: ' + (S.hash || '') + '<br>Client seed: ' + S.client + ' · rounds played: ' + S.nonce + (S.last ? '<br>Last round: ' + S.last.mode + ', paid ' + S.last.total.toFixed(2) + '× bet' : ''); $('ovInfo').classList.add('on'); });
+$('bInfoOk').addEventListener('click', () => $('ovInfo').classList.remove('on'));
+$('bVerify').addEventListener('click', async () => { const L = S.last; if (!L) { $('pf').innerHTML += '<br>Play a round first.'; return; } const h = await sha256(L.seed), R2 = CR.playRound(await roundRng(L.seed, L.client, L.nonce), L.mode, { buy: L.buy });
+  $('pf').innerHTML += '<br>Seed ' + L.seed.slice(0, 24) + '… hash ' + (h === L.hash ? 'matches ✓' : 'MISMATCH') + ' · round replayed: ' + R2.total.toFixed(2) + '× bet ' + (Math.abs(R2.total - L.total) < 1e-9 ? '✓' : 'MISMATCH'); });
+// operator settings
+$('opCur').innerHTML = Object.keys(CUR).map((k) => '<button type="button" data-c="' + k + '"' + (k === S.cur ? ' class="on"' : '') + '>' + k + (CUR[k].sw ? ' · sweeps' : '') + '</button>').join('');
+$('opCur').addEventListener('click', (e) => { const b = e.target.closest('button[data-c]'); if (!b || S.busy) return; S.cur = b.dataset.c; [...$('opCur').children].forEach((x) => x.classList.toggle('on', x === b)); hud(0); });
+$('opBuy').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; S.buyOn = b.dataset.v === '1'; [...$('opBuy').children].forEach((x) => x.classList.toggle('on', x === b)); hud(); });
+$('bOp').addEventListener('click', () => $('ovOp').classList.add('on')); $('bOpOk').addEventListener('click', () => $('ovOp').classList.remove('on'));
+// ---------- start ----------
+S.client = randHex(8); sizeGrid(); setTimeout(placeChars, 50); newSeed(); hud(0);
+(async () => { const rnd = CR.rngFromHex(randHex(16)); const g = CR.spinGrid(rnd, false).start; cells = g.map((col, c) => col.map((x, r) => { const el = mk(x); grid.appendChild(el); place(el, c, r, false); return el; })); })();
+})();
+</script>
+</body>
+</html>

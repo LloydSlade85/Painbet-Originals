@@ -1,7 +1,7 @@
 import './styles.css'
 import { bootApp } from './shell/app.ts'
 import { bootLobby } from './shell/lobby.ts'
-import { bootOperation } from './shell/operationEmbed.ts'
+import { bootCodeRed, bootMySickBuffalo, bootOperation } from './shell/operationEmbed.ts'
 import { isPlayableGame, readRoute } from './shell/gameUrl.ts'
 
 const root = document.querySelector<HTMLDivElement>('#app')
@@ -12,6 +12,10 @@ if (route === 'lobby') {
   bootLobby(root)
 } else if (route === 'operation') {
   bootOperation(root)
+} else if (route === 'code-red') {
+  bootCodeRed(root)
+} else if (route === 'my-sick-buffalo') {
+  bootMySickBuffalo(root)
 } else if (isPlayableGame(route)) {
   void bootApp(root).catch((error: unknown) => {
     console.error(error)

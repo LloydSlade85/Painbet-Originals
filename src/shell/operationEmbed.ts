@@ -1,27 +1,34 @@
 import { publicUrl } from './publicUrl.ts'
-import { hrefForRoute } from './gameUrl.ts'
+import { bootEmbeddedGame } from './embedGame.ts'
 
 export const OPERATION_EMBED_URL = 'https://lloydslade85.github.io/Operation/?v=20261219e'
+export const CODE_RED_EMBED_URL = publicUrl('games/code-red/index.html')
+export const MY_SICK_BUFFALO_EMBED_URL = publicUrl('games/my-sick-buffalo/index.html')
 
 export function bootOperation(root: HTMLElement): void {
-  document.title = 'Pain.bet Originals — Operation'
-  root.innerHTML = `
-    <div class="operation-shell">
-      <header class="operation-bar">
-        <a class="operation-back" href="${hrefForRoute('lobby')}">← ALL ORIGINALS</a>
-        <div class="operation-brand">
-          <img src="${publicUrl('assets/img/painbet_logo.svg')}" alt="Pain.bet" class="brand-logo" />
-          <strong>OPERATION</strong>
-        </div>
-        <a class="operation-full" href="${OPERATION_EMBED_URL}" target="_blank" rel="noopener noreferrer">OPEN FULLSCREEN ↗</a>
-      </header>
-      <iframe
-        class="operation-frame"
-        title="Operation"
-        src="${OPERATION_EMBED_URL}"
-        allow="autoplay; fullscreen; gamepad"
-        referrerpolicy="no-referrer-when-downgrade"
-      ></iframe>
-    </div>
-  `
+  bootEmbeddedGame(root, {
+    title: 'Operation',
+    brand: 'OPERATION',
+    src: OPERATION_EMBED_URL,
+    openLabel: 'OPEN FULLSCREEN ↗',
+  })
+}
+
+export function bootCodeRed(root: HTMLElement): void {
+  bootEmbeddedGame(root, {
+    title: 'CODE RED',
+    brand: 'CODE RED',
+    src: CODE_RED_EMBED_URL,
+    openLabel: 'Open in new tab',
+  })
+}
+
+export function bootMySickBuffalo(root: HTMLElement): void {
+  bootEmbeddedGame(root, {
+    title: 'My Sick Buffalo',
+    brand: 'MY SICK BUFFALO',
+    src: MY_SICK_BUFFALO_EMBED_URL,
+    openLabel: 'Open in new tab',
+    scrolling: true,
+  })
 }

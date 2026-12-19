@@ -645,7 +645,7 @@ export async function bootApp(root: HTMLElement): Promise<void> {
     if (!btn || autoRunning) return
     audio.click()
     const next = btn.dataset.game
-    if (next === 'lobby' || next === 'operation') {
+    if (next === 'lobby' || next === 'operation' || next === 'code-red' || next === 'my-sick-buffalo') {
       goToRoute(next)
       return
     }
@@ -655,7 +655,7 @@ export async function bootApp(root: HTMLElement): Promise<void> {
   })
   const syncGameFromUrl = () => {
     const route = readRoute()
-    if (route === 'lobby' || route === 'operation') {
+    if (route === 'lobby' || route === 'operation' || route === 'code-red' || route === 'my-sick-buffalo') {
       goToRoute(route)
       return
     }

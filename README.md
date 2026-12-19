@@ -1,6 +1,6 @@
 # Pain.bet Core Originals
 
-Lobby hub plus the live Originals built so far: **Operation**, **Dice**, **Limbo**, and **Plinko**. `/` opens the hub. `?game=operation`, `?game=dice`, `?game=limbo`, and `?game=plinko` deep-link straight into a game.
+Lobby hub plus the live Originals built so far: **Operation**, **Dice**, **Limbo**, **Plinko**, **CODE RED**, and **My Sick Buffalo**. `/` opens the hub. `?game=operation`, `?game=dice`, `?game=limbo`, `?game=plinko`, `?game=code-red`, and `?game=my-sick-buffalo` deep-link straight into a game.
 
 The remaining titles (Wheel, Mines, HiLo, Coin Flip, Keno, Baccarat, Crash, Muay Thai) appear as Coming Soon cards and can plug into the same repo as they ship.
 

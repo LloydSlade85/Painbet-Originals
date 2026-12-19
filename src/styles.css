@@ -1623,7 +1623,7 @@ body.fs-fallback .app-shell {
   display: grid;
   gap: 12px;
 }
-.lobby-live-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.lobby-live-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .lobby-soon-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .lobby-card {
   border-radius: 16px;
@@ -1642,6 +1642,10 @@ body.fs-fallback .app-shell {
   height: 100%;
   object-fit: cover;
   display: block;
+}
+.lobby-card-art.portrait img {
+  object-fit: cover;
+  object-position: top center;
 }
 .lobby-loop {
   position: absolute;
@@ -1666,6 +1670,16 @@ body.fs-fallback .app-shell {
   color: #7af6ff;
   border-color: rgba(0, 229, 255, 0.45);
   background: rgba(6, 16, 22, 0.78);
+}
+.lobby-loop.slot {
+  color: #ff8a9a;
+  border-color: rgba(255, 59, 92, 0.55);
+  background: rgba(32, 8, 14, 0.82);
+}
+.lobby-loop.comic {
+  color: #ffe08a;
+  border-color: rgba(255, 210, 63, 0.55);
+  background: rgba(28, 20, 8, 0.82);
 }
 .lobby-card-body { padding: 14px; display: grid; gap: 6px; }
 .lobby-card-kicker {
@@ -1806,6 +1820,10 @@ body.fs-fallback .app-shell {
   width: 100%;
   border: 0;
   background: #060b11;
+}
+.operation-frame.is-scrollable {
+  overflow: auto;
+  background: #f2e6c8;
 }
 
 @media (max-width: 768px) {

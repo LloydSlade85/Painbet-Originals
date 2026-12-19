@@ -8,12 +8,15 @@ describe('game url routing', () => {
     expect(readRequestedGame('', '')).toBe('dice')
   })
 
-  it('reads Operation, Dice, Limbo, and Plinko from query or hash', () => {
+  it('reads Operation, Dice, Limbo, Plinko, CODE RED, and My Sick Buffalo from query or hash', () => {
     expect(readRoute('?game=operation', '')).toBe('operation')
     expect(readRoute('?game=limbo', '')).toBe('limbo')
     expect(readRoute('?game=plinko', '')).toBe('plinko')
+    expect(readRoute('?game=code-red', '')).toBe('code-red')
+    expect(readRoute('?game=my-sick-buffalo', '')).toBe('my-sick-buffalo')
     expect(readRoute('', '#limbo')).toBe('limbo')
     expect(readRoute('', '#plinko')).toBe('plinko')
+    expect(readRoute('', '#code-red')).toBe('code-red')
     expect(readRoute('?game=dice', '#limbo')).toBe('dice')
     expect(readRequestedGame('?game=limbo', '')).toBe('limbo')
     expect(readRequestedGame('?game=plinko', '')).toBe('plinko')
@@ -23,6 +26,8 @@ describe('game url routing', () => {
     expect(hrefForRoute('lobby', '/Painbet-Originals/')).toBe('/Painbet-Originals/')
     expect(hrefForRoute('dice', '/Painbet-Originals/')).toBe('/Painbet-Originals/?game=dice')
     expect(hrefForRoute('plinko', '/Painbet-Originals/')).toBe('/Painbet-Originals/?game=plinko')
+    expect(hrefForRoute('code-red', '/Painbet-Originals/')).toBe('/Painbet-Originals/?game=code-red')
+    expect(hrefForRoute('my-sick-buffalo', '/Painbet-Originals/')).toBe('/Painbet-Originals/?game=my-sick-buffalo')
     expect(hrefForRoute('operation', '/')).toBe('/?game=operation')
   })
 })
