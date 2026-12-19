@@ -19,7 +19,8 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .bg canvas{position:absolute;inset:0;width:100%;height:100%}
 .alarm{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(70% 60% at 50% 40%,rgba(255,30,40,0),rgba(255,30,40,.22));opacity:0}
 .codered .alarm{animation:alarm 2.2s ease-in-out infinite}@keyframes alarm{0%,100%{opacity:.15}50%{opacity:.9}}
-.app{position:relative;z-index:2;height:100%;display:grid;grid-template-columns:minmax(150px,215px) auto minmax(150px,215px);grid-template-rows:auto 1fr auto;grid-template-areas:"logo logo logo" "left reels right" "hud hud hud";align-items:center;justify-items:center;padding:8px 14px 10px;gap:6px 18px}
+.app{position:relative;z-index:2;width:100%;max-width:100%;height:100%;display:grid;grid-template-columns:minmax(132px,200px) minmax(0,auto) minmax(132px,200px);grid-template-rows:auto 1fr auto;grid-template-areas:"logo logo logo" "left reels right" "hud hud hud";align-items:center;justify-items:center;padding:8px 16px 10px;gap:6px 14px;overflow:hidden}
+.left,.right,.hud{min-width:0;max-width:100%}
 .logo{grid-area:logo;width:min(360px,46vw);margin-bottom:-6px;filter:drop-shadow(0 8px 20px rgba(0,0,0,.6))}
 .frame{grid-area:reels;position:relative;padding:12px;border-radius:20px;background:linear-gradient(160deg,rgba(190,205,215,.35),rgba(40,50,60,.6) 40%,rgba(160,175,185,.3));box-shadow:0 30px 80px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.25)}
 .frame::before{content:"";position:absolute;inset:5px;border-radius:16px;border:1px solid rgba(95,224,210,.35);pointer-events:none}
@@ -71,8 +72,9 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .gwin.on{opacity:1}.gwin small{font-size:.55em;letter-spacing:.2em;color:var(--teal);margin-right:8px}
 /* the equation only shows its panel while it has content */
 .eq:empty{display:none}
-.eq{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;display:flex;gap:.35em;align-items:baseline;padding:.25em .55em;border-radius:18px;background:rgba(3,6,10,.88);border:2px solid rgba(255,181,71,.6);box-shadow:0 0 40px rgba(0,0,0,.8),0 0 24px rgba(255,181,71,.3);font:400 clamp(30px,5vw,60px)/1 var(--disp);color:#fff;text-shadow:0 0 20px rgba(0,0,0,.9),0 0 30px rgba(255,181,71,.5);white-space:nowrap;pointer-events:none}
-.eq span{opacity:0;transform:scale(.6);transition:opacity .25s,transform .3s cubic-bezier(.2,1.6,.4,1)}.eq span.in{opacity:1;transform:none}.eq .m{color:var(--amber)}.eq .r{color:var(--teal)}
+.eq{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;display:flex;gap:.28em;align-items:flex-end;max-width:calc(100% - 12px);padding:.3em .45em .28em;border-radius:18px;background:rgba(3,6,10,.88);border:2px solid rgba(255,181,71,.6);box-shadow:0 0 40px rgba(0,0,0,.8),0 0 24px rgba(255,181,71,.3);font:400 clamp(20px,3.1vw,40px)/1 var(--disp);color:#fff;text-shadow:0 0 20px rgba(0,0,0,.9),0 0 30px rgba(255,181,71,.5);white-space:nowrap;pointer-events:none}
+.eq span{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;opacity:0;transform:scale(.6);transition:opacity .25s,transform .3s cubic-bezier(.2,1.6,.4,1)}.eq span.in{opacity:1;transform:none}.eq .m{color:var(--amber)}.eq .r{color:var(--teal)}
+.eq small{display:block;min-height:1.15em;font:700 .25em/1.15 var(--mono);letter-spacing:.2em}
 .splash{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(2,5,8,.92) 0%,rgba(2,5,8,.75) 40%,rgba(2,5,8,.2) 75%);opacity:0;pointer-events:none;transition:opacity .25s}.splash.on{opacity:1}
 .splash small{font:700 16px var(--mono);letter-spacing:.4em;color:var(--teal)}.splash b{font:400 clamp(48px,7vw,88px)/1 var(--disp);color:#fff;text-shadow:0 0 24px rgba(95,224,210,.7);animation:none}.splash.on b{animation:bwin .45s cubic-bezier(.2,1.5,.4,1)}
 .tally{max-height:min(34vh,260px);overflow:auto;display:flex;flex-direction:column;gap:4px;margin-top:8px}
@@ -82,9 +84,16 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 @keyframes tin{from{opacity:0;transform:translateX(-10px)}}
 .delta{font:700 13px var(--mono);margin-left:6px;opacity:0;transition:opacity .3s;color:#7dffb0}.delta.on{opacity:1}
 /* buy sequence */
-.charge{position:fixed;inset:0;z-index:22;display:none;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(20,4,6,.75),rgba(0,0,0,.92))}.charge.on{display:flex}
-.charge svg{width:min(280px,60vw);height:min(280px,60vw)}.charge .ring{fill:none;stroke:rgba(255,255,255,.1);stroke-width:10}.charge .arc{fill:none;stroke:url(#cg);stroke-width:10;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;filter:drop-shadow(0 0 10px #ffb547)}
-.charge .j{position:absolute;font:400 clamp(44px,8vw,80px)/1 var(--disp);color:#fff;text-shadow:0 0 20px #ffb547}.charge .lab{margin-top:18px;font:700 14px var(--mono);letter-spacing:.4em;color:var(--amber)}
+.charge{position:fixed;inset:0;z-index:22;display:none;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(8,12,16,.78),rgba(0,0,0,.94))}.charge.on{display:flex}
+.defib{position:relative;width:min(220px,52vw);height:min(220px,52vw);border-radius:50%;background:radial-gradient(circle at 50% 42%,rgba(10,18,24,.92),rgba(4,8,12,.96));border:1px solid rgba(95,224,210,.28);box-shadow:0 0 0 8px rgba(4,10,14,.7),0 0 28px rgba(95,224,210,.18),inset 0 0 24px rgba(0,0,0,.55)}
+.charge svg{width:100%;height:100%;display:block}
+.charge .ring{fill:none;stroke:rgba(95,224,210,.16);stroke-width:7}
+.charge .ticks{fill:none;stroke:rgba(180,230,226,.35);stroke-width:2;stroke-dasharray:2 10}
+.charge .arc{fill:none;stroke:url(#cg);stroke-width:7;stroke-linecap:butt;stroke-dasharray:8 5;transform:rotate(-90deg);transform-origin:50% 50%;filter:drop-shadow(0 0 6px #5fe0d2)}
+.charge .ekg{fill:none;stroke:#ff5a68;stroke-width:1.6;opacity:.85;animation:ekg 1.1s linear infinite}
+.charge .j{position:absolute;inset:0;display:grid;place-items:center;font:700 clamp(22px,3.6vw,32px)/1 var(--mono);letter-spacing:.02em;color:#e8fbff;text-shadow:0 0 12px rgba(95,224,210,.55);padding:30%;white-space:nowrap}
+.charge .lab{margin-top:16px;padding:5px 12px;border-radius:999px;border:1px solid rgba(255,181,71,.45);background:rgba(8,12,16,.72);font:700 12px var(--mono);letter-spacing:.28em;color:var(--amber)}
+@keyframes ekg{0%{stroke-dashoffset:80}100%{stroke-dashoffset:0}}
 .charge .clear{position:absolute;font:400 clamp(80px,16vw,200px)/1 var(--disp);color:#fff;-webkit-text-stroke:3px var(--red);text-shadow:0 0 40px var(--red);opacity:0;transform:scale(2)}.charge .clear.on{animation:clr .7s cubic-bezier(.2,1.4,.4,1) forwards}@keyframes clr{to{opacity:1;transform:scale(1)}}
 .shake{animation:shk2 .5s}@keyframes shk2{20%{transform:translate(-12px,6px)}40%{transform:translate(10px,-8px)}60%{transform:translate(-8px,4px)}80%{transform:translate(6px,-2px)}}
 .buycard img.word{width:min(360px,80%)}.buycard .feat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.buycard .feat div{border:1px solid var(--line);border-radius:12px;padding:10px 6px;font:700 11px/1.4 var(--mono);color:#c6ced6}.buycard .feat b{display:block;font:400 26px/1 var(--disp);color:#fff;margin-bottom:4px}
@@ -165,7 +174,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 .bigwin small{position:relative;z-index:2}.bigwin canvas{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
 .char{position:fixed;bottom:0;z-index:1;height:min(86vh,820px);pointer-events:none;filter:drop-shadow(0 0 24px rgba(0,0,0,.6));transition:filter .3s;display:none}
 .char{left:0}
-.char.show{display:block}@media (min-width:901px){.app{grid-template-columns:1fr auto 1fr}.left{justify-self:end;width:clamp(150px,14vw,210px)}.right{justify-self:start;width:clamp(150px,14vw,210px)}}
+.char.show{display:block}@media (min-width:901px){.app{grid-template-columns:minmax(148px,200px) minmax(0,auto) minmax(148px,200px);padding-left:18px;padding-right:18px}.left{justify-self:stretch;width:100%}.right{justify-self:stretch;width:100%}}
 .char.hype{animation:hype .6s ease-in-out 2}@keyframes hype{50%{transform:translateY(-14px)}}
 .char.zap{filter:drop-shadow(0 0 30px #7fd4ff) brightness(1.4)}
 /* overlays */
@@ -305,7 +314,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
  </div>
  <div class="tmf"><div class="dots" id="dots"><i class="on"></i><i></i><i></i><i></i></div><div class="menubet"><button type="button" id="mMinus" aria-label="Lower bet">−</button><div><small>BET</small><b id="mBet">1.00</b></div><button type="button" id="mPlus" aria-label="Raise bet">+</button></div></div>
  <p class="note">Tap a card to see what you get · every round is capped at 5,000× bet</p></div></div>
-<div class="charge" id="charge"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="cg"><stop offset="0" stop-color="#ffd36b"/><stop offset="1" stop-color="#ff3b47"/></linearGradient></defs><circle class="ring" cx="100" cy="100" r="86"/><circle class="arc" id="arc" cx="100" cy="100" r="86" stroke-dasharray="540" stroke-dashoffset="540"/></svg><div class="j" id="joules">0 J</div><div class="lab" id="chLab">CHARGING</div><div class="clear" id="clear">CLEAR!</div></div>
+<div class="charge" id="charge"><div class="defib"><svg viewBox="0 0 200 200" aria-hidden="true"><defs><linearGradient id="cg"><stop offset="0" stop-color="#5fe0d2"/><stop offset="1" stop-color="#ff3b47"/></linearGradient></defs><circle class="ring" cx="100" cy="100" r="78"/><circle class="ticks" cx="100" cy="100" r="88"/><circle class="arc" id="arc" cx="100" cy="100" r="78" stroke-dasharray="490" stroke-dashoffset="490"/><path class="ekg" d="M46 132h18l6-10 8 20 6-12h70" stroke-dasharray="80"/></svg><div class="j" id="joules">0 J</div></div><div class="lab" id="chLab">CHARGING</div><div class="clear" id="clear">CLEAR!</div></div>
 <div class="ov" id="ovAuto"><div class="card"><h2>AUTOPLAY</h2><p>Stops automatically when Resus triggers.</p><div class="row" id="autoChoices"></div><div class="row"><button class="btn ghost" id="bAutoNo" type="button">CANCEL</button></div></div></div>
 <div class="ov" id="ovMsg"><div class="card"><h2 id="mT"></h2><p id="mP"></p><div class="row"><button class="btn" id="bMsgOk" type="button">OK</button></div></div></div>
 <div class="ov" id="ovInfo"><div class="card" style="width:min(760px,100%)"><h2>CODE RED</h2><p>6×5 · 8 or more of the same symbol anywhere pay · winners burst and new symbols tumble in · 96.05% RTP · max win 5,000× bet</p><div class="pt" id="pt"></div>
@@ -476,7 +485,7 @@ const W = { amt: 0 };
 function gwin(x) { W.amt = x; $('gwinAmt').textContent = fmt(money(x)); $('gwin').classList.toggle('on', x > 0); }
 function tallyReset(title) { $('tally').innerHTML = '<div class="h"><span>' + (title || 'THIS SPIN') + '</span><span>PAYS</span></div>'; }
 function tallyAdd(html, cls) { const d = document.createElement('div'); d.className = 't' + (cls ? ' ' + cls : ''); d.innerHTML = html; $('tally').appendChild(d); $('tally').scrollTop = 1e6; }
-async function equation(a, m, r, hr) { const e = $('eq'); e.innerHTML = '<span>' + (hr ? '<small style="font:700 .25em var(--mono);letter-spacing:.2em;display:block;color:var(--sub)">WIN</small>' : '') + fmt(money(a)) + '</span><span class="m">' + (hr ? '<small style="font:700 .25em var(--mono);letter-spacing:.2em;display:block;color:#ffb3b8">HEART RATE</small>' : '') + '× ' + m + '</span><span class="r">= ' + fmt(money(r)) + '</span>'; const sp = [...e.children];
+async function equation(a, m, r, hr) { const e = $('eq'); e.innerHTML = '<span>' + (hr ? '<small style="color:var(--sub)">WIN</small>' : '') + fmt(money(a)) + '</span><span class="m">' + (hr ? '<small style="color:#ffb3b8">HEART RATE</small>' : '') + '× ' + m + '</span><span class="r">' + (hr ? '<small style="color:var(--teal)">PAYOUT</small>' : '') + '= ' + fmt(money(r)) + '</span>'; const sp = [...e.children];
   for (const x of sp) { x.classList.add('in'); sfx.shot(); await wait(380); } flash(); await wait(800); e.innerHTML = ''; }
 async function splash(x) { if (x <= 0) return; if (x >= 3) hype(); $('splashAmt').textContent = fmt(money(x)); const s = $('splash'); s.classList.add('on'); sfx.win(3); await wait(1300); s.classList.remove('on'); await wait(200); }
 function delta(x) { const d = $('delta'); d.textContent = '+' + fmt(money(x)); d.classList.add('on'); clearTimeout(W.dt); W.dt = setTimeout(() => d.classList.remove('on'), 3500); }
@@ -583,10 +592,10 @@ async function runBonus(R, before) { const B = R.bonus;
     $('fsLeft').textContent = sp.left; await wait(300); if (sp.capped) break; }
   document.body.classList.remove('codered'); $('outroAmt').textContent = fmt(money(B.total)); await bigWin(B.total); await resusOutro(B.total, fsN, HR.val); setMsg('RESUS PAID <b>' + fmt(money(B.total)) + '</b>'); }
 async function chargeSequence() { const ch = $('charge'), arc = $('arc'), j = $('joules'); if (lite) return;
-  ch.classList.add('on'); $('clear').classList.remove('on'); $('chLab').textContent = 'CHARGING'; arc.style.strokeDashoffset = 540;
+  ch.classList.add('on'); $('clear').classList.remove('on'); $('chLab').textContent = 'CHARGING'; arc.style.strokeDashoffset = 490;
   const steps = [200, 300, 360]; let last = 0;
   for (const J of steps) { const t0 = performance.now(), dur = T(650); tone(200 + last, dur / 1000, 'sawtooth', .05, 200 + J * 2);
-    await new Promise((res) => { const f = (now) => { const k = Math.min(1, (now - t0) / Math.max(1, dur)), v = last + (J - last) * k; j.textContent = Math.round(v) + ' J'; arc.style.strokeDashoffset = 540 - 540 * v / 360; if (k < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+    await new Promise((res) => { const f = (now) => { const k = Math.min(1, (now - t0) / Math.max(1, dur)), v = last + (J - last) * k; j.textContent = Math.round(v) + ' J'; arc.style.strokeDashoffset = 490 - 490 * v / 360; if (k < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
     last = J; tone(1200, .08, 'square', .05); await wait(220); }
   $('chLab').textContent = 'STAND CLEAR'; await wait(350); $('clear').classList.add('on'); sfx.zap(); flash(); document.body.classList.add('shake'); setTimeout(() => document.body.classList.remove('shake'), 520); await wait(800);
   ch.classList.remove('on');

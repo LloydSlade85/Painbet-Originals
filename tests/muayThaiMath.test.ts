@@ -92,13 +92,15 @@ describe('muay thai state machine', () => {
 })
 
 describe('muay thai scene switcher', () => {
-  it('keeps fight as the live scene and leaves a clinch hook for 3x+', () => {
+  it('escalates to the clinch loop at 3.00x and keeps KO scenes one-shot', () => {
     expect(fightSceneFor(1)).toBe('fight')
-    expect(fightSceneFor(3.2)).toBe('fight')
+    expect(fightSceneFor(2.99)).toBe('fight')
+    expect(fightSceneFor(3)).toBe('clinch')
     expect(MUAY_SCENES.staredown.loop).toBe(true)
     expect(MUAY_SCENES.fight.loop).toBe(true)
+    expect(MUAY_SCENES.clinch.loop).toBe(true)
     expect(MUAY_SCENES['ko-blow'].loop).toBe(false)
     expect(MUAY_SCENES.stretcher.video).toContain('ko-stretcher.mp4')
-    expect(MUAY_SCENES.staredown.video).toContain('v=20261219mt2')
+    expect(MUAY_SCENES.clinch.video).toContain('v=20261219mt3')
   })
 })

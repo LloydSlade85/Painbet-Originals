@@ -1980,6 +1980,49 @@ body:has(.muay-shell) {
   .muay-action { height: 38px; }
   .muay-shell .status-line { display: none; }
 }
+@media (max-width: 640px) {
+  html:has(.muay-shell),
+  body:has(.muay-shell) {
+    height: auto;
+    overflow: auto;
+  }
+  .muay-shell {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+  .muay-shell .topbar {
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding: 6px 8px;
+  }
+  .muay-shell .brand-group,
+  .muay-shell .hud-right {
+    flex-wrap: nowrap;
+    gap: 4px;
+    min-width: 0;
+  }
+  .muay-shell .hub-back,
+  .muay-shell .house-edge-pill,
+  .muay-shell .brand-game {
+    white-space: nowrap;
+    flex: none;
+  }
+  .muay-shell .brand-tag { display: none; }
+  .muay-shell .brand-game { font-size: 12px; letter-spacing: 0.06em; }
+  .muay-bets { grid-template-columns: 1fr; }
+  .muay-bet .preset-row {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .muay-bet .preset-row .btn {
+    white-space: nowrap;
+    min-width: 0;
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .muay-stage.is-idle::after,
   .muay-stage.is-impact { animation: none; }

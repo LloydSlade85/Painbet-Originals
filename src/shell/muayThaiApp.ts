@@ -145,8 +145,8 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
       video.muted = true
       return [id, video]
     }),
-  ) as Record<Exclude<MuaySceneId, 'clinch'>, HTMLVideoElement>
-  let activeScene: Exclude<MuaySceneId, 'clinch'> = 'staredown'
+  ) as Record<MuaySceneId, HTMLVideoElement>
+  let activeScene: MuaySceneId = 'staredown'
   const sceneTimers = new Set<number>()
   const laterScene = (ms: number, fn: () => void) => {
     const id = window.setTimeout(() => {
@@ -212,7 +212,7 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
       }
     }
   }
-  const cutToScene = (id: Exclude<MuaySceneId, 'clinch'>, restart = true) => {
+  const cutToScene = (id: MuaySceneId, restart = true) => {
     const incoming = videos[id]
     activeScene = id
     $('muay-poster').setAttribute('src', MUAY_SCENES[id].poster)
@@ -321,7 +321,9 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
       multEl.textContent = formatMuayMult(engine.multiplier)
       multEl.className = `muay-mult ${engine.multiplier >= 10 ? 'hot' : engine.multiplier >= 2 ? 'gold' : ''}`
       $('muay-stage').classList.toggle('is-heat', engine.multiplier >= 3)
-      audio.setClimb(engine.multiplier, videos.fight.currentTime)
+      const nextScene = fightSceneFor(engine.multiplier)
+      if (activeScene !== nextScene) cutToScene(nextScene, true)
+      audio.setClimb(engine.multiplier, videos[activeScene].currentTime)
       for (const id of result.autoCashed) {
         const slot = engine.slots[id - 1]
         balance = Math.round((balance + slot.payout) * 100) / 100
