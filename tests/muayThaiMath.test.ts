@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest'
+import {
+  crashPointFromFloat,
+  crashTone,
+  crashWinChance,
+  formatMuayMult,
+  multiplierAt,
+  payoutFor,
+} from '../src/games/muayThai/math.ts'
+import { MuayThaiEngine } from '../src/games/muayThai/state.ts'
+import { generateFloats } from '../src/rgs/provablyFair.ts'
+import { RTP_PRESETS } from '../src/rgs/types.ts'
+import { saramaRateFor } from '../src/games/muayThai/audio.ts'
+
+describe('muay thai crash math', () => {
+  it('maps HMAC floats onto the crash curve with a 1.00x floor', () => {
+    expect(crashPointFromFloat(0, 99)).toBe(1)
+    expect(crashPointFromFloat(0.5, 99)).toBe(1.98)
+    expect(crashPointFromFloat(0.99, 99)).toBe(99)
+    expect(crashPointFromFloat(0.5, 96)).toBe(1.92)
+  })
+
+  it.each(RTP_PRESETS)('keeps 2.00x cashout chance at rtp/target for RTP %s', (rtp) => {
+    expect(crashWinChance(2, rtp)).toBe(rtp / 2)
+  })
+
+  it('climbs from 1.00x and formats crash history tones', () => {
+    expect(multiplierAt(0)).toBe(1)
+    expect(multiplierAt(8000)).toBeGreaterThan(1.9)
+    expect(formatMuayMult(3.84)).toBe('3.84x')
+    expect(crashTone(1.24)).toBe('low')
+    expect(crashTone(4.8)).toBe('mid')
+    expect(crashTone(12.5)).toBe('moon')
+    expect(payoutFor(10, 2.5)).toBe(25)
+    expect(saramaRateFor(1.2)).toBe(1)
+    expect(saramaRateFor(2)).toBe(1.08)
+    expect(saramaRateFor(5)).toBe(1.16)
+    expect(saramaRateFor(10)).toBe(1.25)
+  })
+
+  it('is deterministic for the same server seed, client seed, and nonce', async () => {
+    const a = await generateFloats({
+      serverSeed: 'server-seed-alpha',
+      clientSeed: 'client-seed-beta',
+      nonce: 3,
+      count: 1,
+    })
+    const b = await generateFloats({
+      serverSeed: 'server-seed-alpha',
+      clientSeed: 'client-seed-beta',
+      nonce: 3,
+      count: 1,
+    })
+    expect(crashPointFromFloat(a[0] ?? 0, 99)).toBe(crashPointFromFloat(b[0] ?? 0, 99))
+  })
+})
+
+describe('muay thai state machine', () => {
+  it('queues bets, starts a fight, cashes out, and KOs leftover stakes', () => {
+    const engine = new MuayThaiEngine()
+    engine.beginWaiting(0, 4000)
+    expect(engine.phase).toBe('waiting')
+    expect(engine.queueBet(1, 10, 2)).toBe(true)
+    expect(engine.queueBet(2, 20, null)).toBe(true)
+    engine.startFight(100, 3.5, 0)
+    expect(engine.phase).toBe('running')
+    expect(engine.slots[0].status).toBe('live')
+    engine.multiplier = 2.1
+    expect(engine.cashOut(1, 2.1)).toBe(21)
+    expect(engine.slots[0].status).toBe('cashed')
+    engine.crash(200)
+    expect(engine.phase).toBe('crashed')
+    expect(engine.slots[1].status).toBe('lost')
+    expect(engine.history[0]).toBe(3.5)
+  })
+
+  it('auto-cashes a live bet before the crash point', () => {
+    const engine = new MuayThaiEngine()
+    engine.beginWaiting(0)
+    engine.queueBet(1, 10, 1.5)
+    engine.startFight(0, 4, 1)
+    const result = engine.tick(6000)
+    expect(result.autoCashed).toEqual([1])
+    expect(engine.slots[0].status).toBe('cashed')
+    expect(engine.phase).toBe('running')
+  })
+})

@@ -12,6 +12,7 @@ export const GAME_IDS = [
   'keno',
   'baccarat',
   'crash',
+  'muay-thai',
 ] as const
 export type GameId = (typeof GAME_IDS)[number]
 

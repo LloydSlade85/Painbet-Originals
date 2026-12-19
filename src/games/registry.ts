@@ -21,6 +21,7 @@ export const ORIGINALS: GameMeta[] = [
   { id: 'keno', title: 'Keno', short: 'KENO', kind: 'single', status: 'planned', stageAsset: publicUrl('assets/stages/keno-stage.webp') },
   { id: 'baccarat', title: 'Baccarat', short: 'BACC', kind: 'single', status: 'planned', stageAsset: publicUrl('assets/stages/baccarat-stage.webp') },
   { id: 'crash', title: 'Crash', short: 'CRASH', kind: 'live', status: 'planned', stageAsset: publicUrl('assets/stages/crash-stage.webp') },
+  { id: 'muay-thai', title: 'Muay Thai', short: 'MUAY THAI', kind: 'live', status: 'live', stageAsset: publicUrl('covers/tile-muay-thai.jpg') },
 ]
 
 export function gameMeta(id: GameId): GameMeta {

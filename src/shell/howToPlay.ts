@@ -80,6 +80,34 @@ export function howToPlayGuide(gameId: GameId, rtp: RtpPreset): HowToPlayGuide {
     }
   }
 
+  if (gameId === 'muay-thai') {
+    return {
+      gameId,
+      title: 'How to Play Muay Thai',
+      steps: [
+        {
+          n: 1,
+          title: 'Place a bet',
+          body: 'Set Bet 1 and/or Bet 2, optionally with Auto Cashout, then tap BET before the bell.',
+        },
+        {
+          n: 2,
+          title: 'Ride the fight',
+          body: 'The multiplier climbs while the round is live. Cash out any time before the KO.',
+        },
+        {
+          n: 3,
+          title: 'Beat the crash',
+          body: 'If you cash out before the crash point you win Bet × Cashout. A KO before cashout loses the stake.',
+        },
+      ],
+      rtpLabel,
+      houseEdgeLabel,
+      fairness:
+        'Each fight is HMAC-SHA256(serverSeed, clientSeed:nonce:0). Crash point = floor(100 × RTP / (1 − U)) / 100, minimum 1.00×.',
+    }
+  }
+
   if (gameId === 'dice') {
     return {
       gameId,

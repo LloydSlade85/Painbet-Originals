@@ -75,6 +75,15 @@ const LIVE_CARDS: LiveCard[] = [
     art: 'cover',
     portrait: true,
   },
+  {
+    id: 'muay-thai',
+    title: 'Muay Thai',
+    kicker: 'ORIGINAL · LIVE',
+    subtitle: 'Ride the fight. Cash out before the KO.',
+    badge: 'ORIGINAL',
+    cover: publicUrl('covers/tile-muay-thai.jpg'),
+    art: 'cover',
+  },
 ]
 
 const SOON_CARDS: SoonCard[] = [
@@ -85,7 +94,6 @@ const SOON_CARDS: SoonCard[] = [
   { title: 'Keno', badge: 'COMING SOON', note: 'Mark the board. Hit the draw.' },
   { title: 'Baccarat', badge: 'COMING SOON', note: 'Player, banker, or tie.' },
   { title: 'Crash', badge: 'COMING SOON', note: 'Ride the curve. Jump before it snaps.' },
-  { title: 'Muay Thai', badge: 'FINAL · EMT STRETCHER CRASH', note: 'Last fight on the board.' },
 ]
 
 function badgeClass(badge: LiveBadge): string {
@@ -118,7 +126,7 @@ export function bootLobby(root: HTMLElement): void {
             <h1>ORIGINALS</h1>
           </div>
         </div>
-        <div class="lobby-count" id="lobby-count">6 LIVE · 8 COMING SOON</div>
+        <div class="lobby-count" id="lobby-count">7 LIVE · 7 COMING SOON</div>
       </header>
 
       <section class="lobby-section">

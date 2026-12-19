@@ -1623,7 +1623,7 @@ body.fs-fallback .app-shell {
   display: grid;
   gap: 12px;
 }
-.lobby-live-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lobby-live-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .lobby-soon-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .lobby-card {
   border-radius: 16px;
@@ -1848,4 +1848,122 @@ body.fs-fallback .app-shell {
 
 @media (min-width: 769px) and (max-width: 1100px) {
   .lobby-live-grid, .lobby-soon-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.muay-shell { min-height: 100dvh; }
+.muay-history {
+  display: flex;
+  gap: 6px;
+  overflow: hidden;
+  min-height: 28px;
+}
+.muay-pill.low { color: #c5d4e4; }
+.muay-pill.mid { color: #7af6ff; border-color: rgba(0, 229, 255, 0.4); }
+.muay-pill.high { color: #ffd27a; border-color: rgba(255, 154, 31, 0.45); }
+.muay-pill.moon { color: #ff8a9a; border-color: rgba(255, 59, 92, 0.5); }
+.muay-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: min(62vh, 640px);
+  border-radius: 16px;
+  overflow: hidden;
+  background: #070b10;
+  border: 1px solid var(--border);
+}
+.muay-poster, .muay-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.muay-video { opacity: 0; transition: opacity 0.08s linear; }
+.muay-video.is-on { opacity: 1; }
+.muay-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 12px 18px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(6, 11, 17, 0.72), rgba(6, 11, 17, 0.18) 70%, transparent);
+}
+.muay-status {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #d7e6f5;
+}
+.muay-mult {
+  margin-top: 2px;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(28px, 4.2vw, 46px);
+  font-weight: 800;
+  color: #f4fbff;
+  text-shadow: 0 0 18px rgba(255, 255, 255, 0.28);
+}
+.muay-mult.gold { color: #ffd27a; text-shadow: 0 0 22px rgba(255, 210, 122, 0.45); }
+.muay-mult.hot, .muay-mult.ko { color: #ff5a6e; text-shadow: 0 0 24px rgba(255, 45, 70, 0.55); }
+.muay-sub {
+  margin-top: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 90, 110, 0.5);
+  color: #ffd0d6;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+.muay-start {
+  pointer-events: auto;
+  margin-top: 6px;
+  padding: 8px 14px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.muay-bets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.muay-bet {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, #121b28, #0b121a);
+}
+.muay-bet-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.muay-bet-head input {
+  width: 72px;
+  background: var(--bg-0);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 4px 6px;
+}
+.muay-action { height: 48px; font-size: 16px; }
+.muay-action.is-cash {
+  background: linear-gradient(180deg, #7dffc4, #22c57a);
+  color: #04140c;
+}
+#btn-fair { font-size: 10px; font-weight: 800; letter-spacing: 0.06em; }
+
+@media (max-width: 768px) {
+  .muay-stage { max-height: 42vh; }
+  .muay-bets { grid-template-columns: 1fr; }
+  .muay-mult { font-size: 40px; }
+  .muay-bet { padding: 8px; }
+  .muay-action { height: 44px; }
 }
