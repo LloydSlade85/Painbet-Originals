@@ -2,12 +2,12 @@ import { publicUrl } from './publicUrl.ts'
 import { hrefForRoute } from './gameUrl.ts'
 
 interface LiveCard {
-  id: 'operation' | 'dice' | 'limbo'
+  id: 'operation' | 'dice' | 'limbo' | 'plinko'
   title: string
   kicker: string
   subtitle: string
+  badge: 'ARCADE' | 'ORIGINAL'
   cover?: string
-  loop?: boolean
   art: 'operation' | 'cover'
 }
 
@@ -23,6 +23,7 @@ const LIVE_CARDS: LiveCard[] = [
     title: 'Operation',
     kicker: 'ARCADE · LIVE',
     subtitle: 'Cut carefully. Cash out before you flatline.',
+    badge: 'ARCADE',
     art: 'operation',
   },
   {
@@ -30,8 +31,8 @@ const LIVE_CARDS: LiveCard[] = [
     title: 'Dice',
     kicker: 'ORIGINAL · LIVE',
     subtitle: 'Roll under or over. 4 switchable arenas.',
+    badge: 'ORIGINAL',
     cover: publicUrl('arenas/dice-arena-ward.png'),
-    loop: true,
     art: 'cover',
   },
   {
@@ -39,15 +40,23 @@ const LIVE_CARDS: LiveCard[] = [
     title: 'Limbo',
     kicker: 'ORIGINAL · LIVE',
     subtitle: 'Beat the target multiplier. Radial shock stage.',
+    badge: 'ORIGINAL',
     cover: publicUrl('arenas/limbo-arena-shockbay.png'),
-    loop: true,
+    art: 'cover',
+  },
+  {
+    id: 'plinko',
+    title: 'Plinko',
+    kicker: 'ORIGINAL · LIVE',
+    subtitle: 'Drop the chip. Ride the pegs.',
+    badge: 'ORIGINAL',
+    cover: publicUrl('arenas/plinko-arena-trauma.png'),
     art: 'cover',
   },
 ]
 
 const SOON_CARDS: SoonCard[] = [
-  { title: 'Plinko', badge: 'NEXT UP', note: 'Drop the chip. Ride the pegs.' },
-  { title: 'Wheel', badge: 'COMING SOON', note: 'Pick a slice. Let it spin.' },
+  { title: 'Wheel', badge: 'NEXT UP', note: 'Pick a slice. Let it spin.' },
   { title: 'Mines', badge: 'COMING SOON', note: 'Clear the board. Cash out alive.' },
   { title: 'HiLo', badge: 'COMING SOON', note: 'Call the next card.' },
   { title: 'Coin Flip', badge: 'COMING SOON', note: 'Heads or tails. Double or nothing.' },
@@ -80,7 +89,7 @@ export function bootLobby(root: HTMLElement): void {
             <h1>ORIGINALS</h1>
           </div>
         </div>
-        <div class="lobby-count" id="lobby-count">3 LIVE · 9 COMING SOON</div>
+        <div class="lobby-count" id="lobby-count">4 LIVE · 8 COMING SOON</div>
       </header>
 
       <section class="lobby-section">
@@ -93,7 +102,7 @@ export function bootLobby(root: HTMLElement): void {
             <article class="lobby-card live" data-game="${card.id}">
               <div class="lobby-card-art ${card.art}">
                 ${card.art === 'operation' ? operationArt() : `<img src="${card.cover}" alt="${card.title} arena" />`}
-                ${card.loop ? '<em class="lobby-loop">LIVE LOOP</em>' : '<em class="lobby-loop arcade">ARCADE</em>'}
+                <em class="lobby-loop ${card.badge === 'ARCADE' ? 'arcade' : 'original'}">${card.badge}</em>
               </div>
               <div class="lobby-card-body">
                 <span class="lobby-card-kicker">${card.kicker}</span>

@@ -1,11 +1,11 @@
-export type HubRoute = 'lobby' | 'operation' | 'dice' | 'limbo'
-export type PlayableGameId = 'dice' | 'limbo'
+export type HubRoute = 'lobby' | 'operation' | 'dice' | 'limbo' | 'plinko'
+export type PlayableGameId = 'dice' | 'limbo' | 'plinko'
 
-const PLAYABLE: PlayableGameId[] = ['dice', 'limbo']
-const ROUTES: HubRoute[] = ['lobby', 'operation', 'dice', 'limbo']
+const PLAYABLE: PlayableGameId[] = ['dice', 'limbo', 'plinko']
+const ROUTES: HubRoute[] = ['lobby', 'operation', 'dice', 'limbo', 'plinko']
 
 export function isPlayableGame(id: string | null | undefined): id is PlayableGameId {
-  return id === 'dice' || id === 'limbo'
+  return id === 'dice' || id === 'limbo' || id === 'plinko'
 }
 
 export function isHubRoute(id: string | null | undefined): id is HubRoute {
@@ -38,7 +38,7 @@ export function goToRoute(route: HubRoute): void {
 export function writeGameUrl(gameId: PlayableGameId): void {
   const url = new URL(window.location.href)
   url.searchParams.set('game', gameId)
-  if (url.hash === '#dice' || url.hash === '#limbo' || url.hash === '#operation') url.hash = ''
+  if (url.hash === '#dice' || url.hash === '#limbo' || url.hash === '#plinko' || url.hash === '#operation') url.hash = ''
   window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`)
 }
 

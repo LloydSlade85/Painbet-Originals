@@ -16,6 +16,23 @@ export class SfxEngine {
     this.tone(880, 0.04, 'square', 0.04)
   }
 
+  peg(row: number, rows: number): void {
+    const t = rows <= 1 ? 0 : row / (rows - 1)
+    this.tone(520 + t * 420, 0.035, 'triangle', 0.035)
+  }
+
+  bucketHit(): void {
+    this.tone(180, 0.08, 'sine', 0.07)
+    this.tone(140, 0.1, 'triangle', 0.04, 0.03)
+  }
+
+  bucketWin(multiplier: number): void {
+    const lift = Math.min(8, Math.log2(Math.max(1, multiplier)))
+    this.tone(420 + lift * 40, 0.07, 'triangle', 0.06)
+    this.tone(630 + lift * 50, 0.1, 'triangle', 0.06, 0.05)
+    this.tone(840 + lift * 40, 0.14, 'sine', 0.05, 0.1)
+  }
+
   rattle(): void {
     if (this.muted) return
     const ctx = this.ensure()

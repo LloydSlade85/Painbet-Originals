@@ -7,6 +7,10 @@ export type AmbientProfileId =
   | 'pain-ward'
   | 'high-roller-vault'
   | 'biohazard-lab'
+  | 'trauma-drop'
+  | 'hazard-shaft'
+  | 'obsidian-vault'
+  | 'neon-alley'
 
 export interface AmbientProfile {
   id: AmbientProfileId
@@ -23,6 +27,10 @@ const PROFILES: Record<AmbientProfileId, AmbientProfile> = {
   'pain-ward': { id: 'pain-ward', accent: '#00e5ff', accent2: '#ff2d46' },
   'high-roller-vault': { id: 'high-roller-vault', accent: '#d4af37', accent2: '#f0d78c' },
   'biohazard-lab': { id: 'biohazard-lab', accent: '#22f59b', accent2: '#7dffc4' },
+  'trauma-drop': { id: 'trauma-drop', accent: '#7dffc4', accent2: '#ff2d46' },
+  'hazard-shaft': { id: 'hazard-shaft', accent: '#22f59b', accent2: '#ff9a1f' },
+  'obsidian-vault': { id: 'obsidian-vault', accent: '#d4af37', accent2: '#f0d78c' },
+  'neon-alley': { id: 'neon-alley', accent: '#00e5ff', accent2: '#ff4fd8' },
 }
 
 export function ambientProfileFor(arenaId: string): AmbientProfile {

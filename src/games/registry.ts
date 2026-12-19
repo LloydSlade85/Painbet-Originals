@@ -13,7 +13,7 @@ export interface GameMeta {
 export const ORIGINALS: GameMeta[] = [
   { id: 'dice', title: 'Dice', short: 'DICE', kind: 'single', status: 'live', stageAsset: publicUrl('assets/stages/dice-arena-ward.webp') },
   { id: 'limbo', title: 'Limbo', short: 'LIMBO', kind: 'single', status: 'live', stageAsset: publicUrl('assets/stages/limbo-arena-shockbay.webp') },
-  { id: 'plinko', title: 'Plinko', short: 'PLINKO', kind: 'single', status: 'planned', stageAsset: publicUrl('assets/stages/plinko-stage.webp') },
+  { id: 'plinko', title: 'Plinko', short: 'PLINKO', kind: 'single', status: 'live', stageAsset: publicUrl('arenas/plinko-arena-trauma.png') },
   { id: 'wheel', title: 'Wheel', short: 'WHEEL', kind: 'single', status: 'planned', stageAsset: publicUrl('assets/stages/wheel-stage.webp') },
   { id: 'mines', title: 'Mines', short: 'MINES', kind: 'multistep', status: 'planned', stageAsset: publicUrl('assets/stages/mines-stage.webp') },
   { id: 'hilo', title: 'HiLo', short: 'HILO', kind: 'multistep', status: 'planned', stageAsset: publicUrl('assets/stages/hilo-stage.webp') },

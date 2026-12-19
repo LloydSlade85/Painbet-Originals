@@ -52,6 +52,34 @@ export function howToPlayGuide(gameId: GameId, rtp: RtpPreset): HowToPlayGuide {
     }
   }
 
+  if (gameId === 'plinko') {
+    return {
+      gameId,
+      title: 'How to Play Plinko',
+      steps: [
+        {
+          n: 1,
+          title: 'Pick risk and rows',
+          body: 'Choose Low, Medium, or High risk and a board from 8 to 16 rows. Outer buckets pay more and hit less often.',
+        },
+        {
+          n: 2,
+          title: 'Set bet & drop',
+          body: 'Enter a COIN bet, then tap DROP BALL. Rapid clicks keep multiple balls in flight.',
+        },
+        {
+          n: 3,
+          title: 'Land in a bucket',
+          body: 'Each peg is a fair left/right step. The landing bucket pays Bet × Multiplier at the active RTP.',
+        },
+      ],
+      rtpLabel,
+      houseEdgeLabel,
+      fairness:
+        'Each drop uses HMAC-SHA256(serverSeed, clientSeed:nonce:cursor) to produce one float per row. Float < 0.5 is left (0), otherwise right (1). The bucket is the number of right steps.',
+    }
+  }
+
   if (gameId === 'dice') {
     return {
       gameId,

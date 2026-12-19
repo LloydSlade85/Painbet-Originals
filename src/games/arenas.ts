@@ -13,6 +13,13 @@ import {
   subscribeArena as subscribeLimboArena,
   type LimboArena,
 } from './limbo/arenas.ts'
+import {
+  PLINKO_ARENAS,
+  getActiveArena as getPlinkoArena,
+  setActiveArena as setPlinkoArena,
+  subscribeArena as subscribePlinkoArena,
+  type PlinkoArena,
+} from './plinko/arenas.ts'
 
 export interface StageArena {
   id: string
@@ -42,6 +49,14 @@ export function arenasForGame(gameId: GameId): GameArenaStore {
       getActive: getLimboArena,
       setActive: setLimboArena,
       subscribe: (listener) => subscribeLimboArena(listener as (arena: LimboArena) => void),
+    }
+  }
+  if (gameId === 'plinko') {
+    return {
+      list: PLINKO_ARENAS,
+      getActive: getPlinkoArena,
+      setActive: setPlinkoArena,
+      subscribe: (listener) => subscribePlinkoArena(listener as (arena: PlinkoArena) => void),
     }
   }
   return {

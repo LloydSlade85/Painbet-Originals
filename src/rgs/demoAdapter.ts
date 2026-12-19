@@ -1,5 +1,12 @@
 import { diceWins, quoteDice, rollFromFloat, type DiceMode } from '../games/dice/math.ts'
 import { clampLimboTarget, limboResultFromFloat, limboWins, quoteLimbo } from '../games/limbo/math.ts'
+import {
+  clampRisk,
+  clampRows,
+  pathFromFloats,
+  payoutForBucket,
+  quotePlinko,
+} from '../games/plinko/math.ts'
 import type { RgsAdapter, LiveRoundListener } from './adapter.ts'
 import {
   generateFloats,
@@ -65,6 +72,7 @@ export class DemoRgsAdapter implements RgsAdapter {
     crashPoint: null,
   }
   private liveBets = new Map<string, { bet: number; autoCashOut: number | null }>()
+  private betChain: Promise<void> = Promise.resolve()
 
   async launchSession(request: LaunchSessionRequest): Promise<SessionSnapshot> {
     this.serverSeed = randomHex(32)
@@ -105,6 +113,12 @@ export class DemoRgsAdapter implements RgsAdapter {
   }
 
   async placeBet(request: PlaceBetRequest): Promise<RoundResult> {
+    const run = this.betChain.then(() => this.placeBetLocked(request))
+    this.betChain = run.then(() => undefined, () => undefined)
+    return run
+  }
+
+  private async placeBetLocked(request: PlaceBetRequest): Promise<RoundResult> {
     const cached = this.bets.get(request.idempotencyKey)
     if (cached) return cached
 
@@ -116,7 +130,7 @@ export class DemoRgsAdapter implements RgsAdapter {
 
     const nonce = session.fairness.nonce
     const float = await hmacFloat(this.serverSeed, session.fairness.clientSeed, nonce, 0)
-    const outcome = await this.resolveSingle(request, float, session.rtp)
+    const outcome = await this.resolveSingle(request, float, session.rtp, nonce)
     session.balance = money(session.balance - request.bet + outcome.payout)
     session.fairness.nonce += 1
 
@@ -337,7 +351,7 @@ export class DemoRgsAdapter implements RgsAdapter {
       serverSeed: request.serverSeed,
       clientSeed: request.clientSeed,
       nonce: request.nonce,
-      count: 8,
+      count: request.gameId === 'plinko' ? 16 : 8,
     })
     if (request.gameId === 'dice') {
       const mode = asDiceMode(request.params.mode)
@@ -376,6 +390,26 @@ export class DemoRgsAdapter implements RgsAdapter {
         },
       }
     }
+    if (request.gameId === 'plinko') {
+      const rows = clampRows(Number(request.params.rows ?? 16))
+      const risk = clampRisk(request.params.risk)
+      const quote = quotePlinko(risk, rows, request.rtp)
+      const path = pathFromFloats(floats, rows)
+      const multiplier = quote.multipliers[path.bucket] ?? 0
+      return {
+        gameId: 'plinko',
+        nonce: request.nonce,
+        floats: floats.slice(0, rows),
+        outcome: {
+          rows,
+          risk,
+          steps: path.steps,
+          bucket: path.bucket,
+          multiplier,
+          win: multiplier >= 1,
+        },
+      }
+    }
     return {
       gameId: request.gameId,
       nonce: request.nonce,
@@ -388,6 +422,7 @@ export class DemoRgsAdapter implements RgsAdapter {
     request: PlaceBetRequest,
     float: number,
     rtp: RtpPreset,
+    nonce: number,
   ): Promise<{ win: boolean; payout: number; multiplier: number; payload: Record<string, unknown> }> {
     if (request.gameId === 'dice') {
       const mode = asDiceMode(request.params.mode)
@@ -423,6 +458,34 @@ export class DemoRgsAdapter implements RgsAdapter {
           target: quote.target,
           winChance: quote.winChance,
           quotedMultiplier: quote.multiplier,
+        },
+      }
+    }
+    if (request.gameId === 'plinko') {
+      const session = this.requireSession()
+      const rows = clampRows(Number(request.params.rows ?? 16))
+      const risk = clampRisk(request.params.risk)
+      const quote = quotePlinko(risk, rows, rtp)
+      const floats = await generateFloats({
+        serverSeed: this.serverSeed,
+        clientSeed: session.fairness.clientSeed,
+        nonce,
+        count: rows,
+      })
+      const path = pathFromFloats(floats, rows)
+      const multiplier = quote.multipliers[path.bucket] ?? 0
+      const payout = payoutForBucket(request.bet, multiplier)
+      return {
+        win: multiplier >= 1,
+        payout,
+        multiplier,
+        payload: {
+          rows,
+          risk,
+          steps: path.steps,
+          bucket: path.bucket,
+          multiplier,
+          floats,
         },
       }
     }

@@ -62,6 +62,26 @@
   --arena-accent-2: #ff2d46;
   --arena-glow: rgba(212, 175, 55, 0.3);
 }
+.app-shell[data-arena='trauma-drop'] {
+  --arena-accent: #7dffc4;
+  --arena-accent-2: #ff2d46;
+  --arena-glow: rgba(125, 255, 196, 0.28);
+}
+.app-shell[data-arena='hazard-shaft'] {
+  --arena-accent: #22f59b;
+  --arena-accent-2: #ff9a1f;
+  --arena-glow: rgba(34, 245, 155, 0.28);
+}
+.app-shell[data-arena='obsidian-vault'] {
+  --arena-accent: #d4af37;
+  --arena-accent-2: #f0d78c;
+  --arena-glow: rgba(212, 175, 55, 0.3);
+}
+.app-shell[data-arena='neon-alley'] {
+  --arena-accent: #00e5ff;
+  --arena-accent-2: #ff4fd8;
+  --arena-glow: rgba(0, 229, 255, 0.28);
+}
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body {
@@ -262,13 +282,46 @@ button, input, select { font: inherit; color: inherit; }
   gap: 8px;
   align-items: stretch;
 }
-#game-controls, .dice-controls, .limbo-controls { display: contents; }
+#game-controls, .dice-controls, .limbo-controls, .plinko-controls { display: contents; }
 .control-panel.game-limbo .cockpit-top {
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
     "limbo playmode"
     "quote quote";
 }
+.control-panel.game-plinko .cockpit-top {
+  grid-template-columns: minmax(0, 1.2fr) minmax(88px, 0.45fr) auto auto;
+  grid-template-areas:
+    "risk rows instant playmode"
+    "quote quote quote quote";
+}
+.plinko-risk {
+  grid-area: risk;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.plinko-risk-btn, .plinko-instant {
+  min-height: 36px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+.plinko-risk-btn.active, .plinko-instant.active {
+  border-color: var(--cyan);
+  color: var(--cyan);
+  background: var(--cyan-dim);
+}
+.plinko-rows-pill,
+.plinko-rows-pill.target-pill { grid-area: rows; }
+.plinko-rows-pill select {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font-weight: 800;
+}
+.plinko-instant { grid-area: instant; }
 .limbo-target-block {
   grid-area: limbo;
   display: flex;
@@ -862,7 +915,8 @@ button, input, select { font: inherit; color: inherit; }
 }
 .arena-video.is-ready { opacity: 0.92; }
 .dice-stage.has-video .arena-ambient,
-.limbo-stage.has-video .arena-ambient { opacity: 0.72; }
+.limbo-stage.has-video .arena-ambient,
+.plinko-stage.has-video .arena-ambient { opacity: 0.72; }
 @media (prefers-reduced-motion: reduce) {
   .arena-video { display: none; }
 }
@@ -908,6 +962,67 @@ button, input, select { font: inherit; color: inherit; }
 .limbo-hero, .limbo-recent, .limbo-flash {
   position: relative;
   z-index: 4;
+}
+
+.plinko-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 520px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(125, 255, 196, 0.08), transparent 42%),
+    linear-gradient(180deg, #0a121b, #060b11 70%);
+}
+.plinko-stage-bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  pointer-events: none;
+}
+.plinko-stage-bg.is-active { opacity: 0.96; }
+.plinko-stage.has-art::before,
+.plinko-stage.has-video::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 46%, transparent 18%, rgba(6, 11, 17, 0.12) 58%, rgba(6, 11, 17, 0.42) 100%);
+  z-index: 2;
+  pointer-events: none;
+}
+.plinko-stage-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+}
+.plinko-recent, .plinko-flash {
+  position: relative;
+  z-index: 4;
+}
+.plinko-recent {
+  display: flex;
+  gap: 6px;
+  overflow: hidden;
+  padding: 8px 10px 4px;
+  min-height: 28px;
+}
+.plinko-flash {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.plinko-flash.win { animation: plinko-flash 0.28s ease; background: rgba(34, 245, 155, 0.08); }
+.plinko-flash.loss { animation: plinko-flash 0.28s ease; background: rgba(255, 45, 70, 0.08); }
+@keyframes plinko-flash {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 .limbo-hero {
   display: flex;
@@ -1329,8 +1444,10 @@ body.fs-fallback .app-shell {
   #balance-value { font-size: 11px; }
   .icon-btn { width: 26px; height: 26px; font-size: 12px; }
   #btn-howto { font-size: 14px; }
-  .hud-right { gap: 3px; }
-  .brand-group { gap: 4px; }
+  .hud-right { gap: 3px; min-width: 0; }
+  .brand-group { gap: 4px; min-width: 0; }
+  .topbar { padding: 6px 8px; gap: 6px; }
+  .icon-btn { width: 24px; height: 24px; }
   .workspace {
     flex: 1 1 auto;
     min-height: 0;
@@ -1341,13 +1458,13 @@ body.fs-fallback .app-shell {
     min-height: 0;
     border-radius: 12px;
   }
-  .stage-column, .stage, .dice-stage, .dice-stage.fallback-art, .limbo-stage, .limbo-stage.fallback-art {
+  .stage-column, .stage, .dice-stage, .dice-stage.fallback-art, .limbo-stage, .limbo-stage.fallback-art, .plinko-stage, .plinko-stage.fallback-art {
     flex: 1 1 auto;
     min-height: 0;
     height: auto;
   }
   .stage { min-height: 0; }
-  .dice-stage, .limbo-stage { min-height: 0; height: 100%; }
+  .dice-stage, .limbo-stage, .plinko-stage { min-height: 0; height: 100%; }
   .limbo-hero { padding: 18px 8px 6px; gap: 8px; }
   .limbo-mult { font-size: 48px; }
   .limbo-callout { font-size: 10px; min-height: 24px; padding: 4px 10px; }
@@ -1363,6 +1480,12 @@ body.fs-fallback .app-shell {
   .limbo-chip { padding: 5px 2px; font-size: 9px; letter-spacing: 0; min-width: 0; }
   .limbo-chip[data-target='1.5'] { min-width: 46px; padding-left: 4px; padding-right: 4px; }
   .control-panel.game-limbo .mode-toggle { height: 32px; }
+  .control-panel.game-plinko .cockpit-top {
+    grid-template-columns: minmax(0, 1.3fr) 64px 64px 92px;
+    gap: 4px;
+  }
+  .plinko-risk-btn, .plinko-instant { min-height: 32px; font-size: 9px; padding: 4px 2px; }
+  .plinko-recent { padding: 4px 8px 2px; }
   .arena-switcher { top: 6px; right: 6px; }
   .arena-pill { padding: 4px 8px; font-size: 10px; }
   .dice-tray { padding: 8px 8px 4px; gap: 6px; }
@@ -1419,7 +1542,7 @@ body.fs-fallback .app-shell {
 @media (min-width: 769px) {
   .workspace { min-height: calc(100vh - 92px); }
   .game-cabinet { flex: 1 1 auto; }
-  .stage, .dice-stage, .limbo-stage { min-height: 520px; }
+  .stage, .dice-stage, .limbo-stage, .plinko-stage { min-height: 520px; }
   .control-panel {
     display: grid;
     grid-template-columns: minmax(0, 1.3fr) minmax(280px, 0.9fr);
@@ -1500,7 +1623,7 @@ body.fs-fallback .app-shell {
   display: grid;
   gap: 12px;
 }
-.lobby-live-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lobby-live-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .lobby-soon-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .lobby-card {
   border-radius: 16px;
@@ -1538,6 +1661,11 @@ body.fs-fallback .app-shell {
   color: #ffd27a;
   border-color: rgba(255, 154, 31, 0.5);
   background: rgba(28, 16, 8, 0.78);
+}
+.lobby-loop.original {
+  color: #7af6ff;
+  border-color: rgba(0, 229, 255, 0.45);
+  background: rgba(6, 16, 22, 0.78);
 }
 .lobby-card-body { padding: 14px; display: grid; gap: 6px; }
 .lobby-card-kicker {

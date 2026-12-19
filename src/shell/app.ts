@@ -18,6 +18,7 @@ import { WinCelebration } from './celebration.ts'
 import { autoCtaLabel, autoRulesLabel, countActiveAutoRules } from './autoPlay.ts'
 import { goToRoute, hrefForRoute, readRequestedGame, readRoute, writeGameUrl, type PlayableGameId } from './gameUrl.ts'
 import { formatLimboMult } from '../games/limbo/math.ts'
+import { formatPlinkoMult } from '../games/plinko/math.ts'
 import { publicUrl } from './publicUrl.ts'
 
 type PlayMode = 'manual' | 'auto'
@@ -242,6 +243,12 @@ export async function bootApp(root: HTMLElement): Promise<void> {
           <div class="fair-row hidden" id="vf-limbo-fields">
             <div class="fair-field"><label>Target multiplier</label><input id="vf-limbo-target" type="number" value="2" step="0.01" min="1.01" /></div>
           </div>
+          <div class="fair-row hidden" id="vf-plinko-fields">
+            <div class="fair-field"><label>Risk</label>
+              <select id="vf-plinko-risk"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option></select>
+            </div>
+            <div class="fair-field"><label>Rows</label><input id="vf-plinko-rows" type="number" value="16" min="8" max="16" /></div>
+          </div>
           <button type="button" class="btn btn-chip" id="btn-verify">Verify round</button>
           <div class="fair-audit" id="vf-result">Enter a revealed seed to verify a round.</div>
         </div>
@@ -361,12 +368,14 @@ export async function bootApp(root: HTMLElement): Promise<void> {
 
   const historyLabel = (result: RoundResult) => {
     if (result.gameId === 'limbo') return formatLimboMult(Number(result.outcome.result ?? 1))
+    if (result.gameId === 'plinko') return formatPlinkoMult(Number(result.outcome.multiplier ?? result.multiplier))
     return formatRoll(Number(result.outcome.roll ?? 0))
   }
 
   const refreshVerifyFields = () => {
     $('vf-dice-fields').classList.toggle('hidden', gameId !== 'dice')
     $('vf-limbo-fields').classList.toggle('hidden', gameId !== 'limbo')
+    $('vf-plinko-fields').classList.toggle('hidden', gameId !== 'plinko')
   }
 
   const setBet = (value: number) => {
@@ -392,7 +401,7 @@ export async function bootApp(root: HTMLElement): Promise<void> {
         return `<div class="hist-row ${item.result.win ? 'win' : 'loss'}">
           <span>${historyLabel(item.result)}</span>
           <span>${item.result.win ? 'WIN' : 'LOSS'}</span>
-          <span>${item.result.multiplier.toFixed(4)}×</span>
+          <span>${item.result.gameId === 'plinko' ? formatPlinkoMult(item.result.multiplier) : `${item.result.multiplier.toFixed(4)}×`}</span>
           <span>${formatCoin(item.result.profit)}</span>
           <span>n${item.result.nonce}</span>
         </div>`
@@ -412,6 +421,7 @@ export async function bootApp(root: HTMLElement): Promise<void> {
     writeGameUrl(id)
     $('control-panel').classList.toggle('game-limbo', id === 'limbo')
     $('control-panel').classList.toggle('game-dice', id === 'dice')
+    $('control-panel').classList.toggle('game-plinko', id === 'plinko')
     bindArenas()
     refreshVerifyFields()
     switcherSheet.querySelectorAll('.switcher-item').forEach((el) => {
@@ -438,6 +448,12 @@ export async function bootApp(root: HTMLElement): Promise<void> {
       getBet: () => bet,
       getRtp: () => session.rtp,
       getTurbo: () => autoTurbo && autoRunning,
+      onSessionSync: () => {
+        const latest = rgs.getSession()
+        if (latest) session = latest
+        refreshBalance()
+        refreshFairness()
+      },
       onRound: (result) => {
         session = { ...session, balance: result.balance, fairness: { ...session.fairness, nonce: result.nonce + 1 } }
         const latest = rgs.getSession()
@@ -453,13 +469,13 @@ export async function bootApp(root: HTMLElement): Promise<void> {
           celebration.playWin({
             payout: result.payout,
             multiplier: result.multiplier,
-            origin: stage.querySelector('#limbo-mult') ?? stage.querySelector('#dice-cube') ?? stage,
-            anchor: stage.querySelector('#limbo-callout') ?? stage.querySelector('#dice-rule-badge') ?? stage,
-            showPayoutFloat: !stage.querySelector('#limbo-mult'),
+            origin: stage.querySelector('#limbo-mult') ?? stage.querySelector('#dice-cube') ?? stage.querySelector('#plinko-stage') ?? stage,
+            anchor: stage.querySelector('#limbo-callout') ?? stage.querySelector('#dice-rule-badge') ?? stage.querySelector('#plinko-recent') ?? stage,
+            showPayoutFloat: !stage.querySelector('#limbo-mult') && !stage.querySelector('#plinko-stage'),
           })
         } else {
           celebration.playLose({
-            die: stage.querySelector('#limbo-mult') ?? stage.querySelector('#dice-cube'),
+            die: stage.querySelector('#limbo-mult') ?? stage.querySelector('#dice-cube') ?? stage.querySelector('#plinko-stage'),
             pin: stage.querySelector('#limbo-callout') ?? stage.querySelector('#dice-bar-pin'),
           })
         }
@@ -483,14 +499,14 @@ export async function bootApp(root: HTMLElement): Promise<void> {
       statusLine.textContent = 'Not enough COIN — tap the balance pill to refill.'
       return null
     }
-    if (!autoRunning) playBtn.disabled = true
+    if (!autoRunning && gameId !== 'plinko') playBtn.disabled = true
     try {
       return await game.play({ bet, idempotencyKey: uid('bet') })
     } catch (error) {
       statusLine.textContent = error instanceof Error ? error.message : 'Bet failed'
       return null
     } finally {
-      playBtn.disabled = false
+      if (gameId !== 'plinko') playBtn.disabled = false
       paintPlayButton()
     }
   }
@@ -717,14 +733,23 @@ export async function bootApp(root: HTMLElement): Promise<void> {
       params:
         gameId === 'limbo'
           ? { target: Number($<HTMLInputElement>('vf-limbo-target').value) }
-          : {
-              mode: $<HTMLSelectElement>('vf-mode').value,
-              target: Number($<HTMLInputElement>('vf-target').value),
-            },
+          : gameId === 'plinko'
+            ? {
+                risk: $<HTMLSelectElement>('vf-plinko-risk').value,
+                rows: Number($<HTMLInputElement>('vf-plinko-rows').value),
+              }
+            : {
+                mode: $<HTMLSelectElement>('vf-mode').value,
+                target: Number($<HTMLInputElement>('vf-target').value),
+              },
       rtp: session.rtp,
     })
     if (gameId === 'limbo') {
       $('vf-result').textContent = `Verified result ${formatLimboMult(Number(verified.outcome.result))} · ${verified.outcome.win ? 'WIN' : 'LOSS'} · target ${formatLimboMult(Number(verified.outcome.target))}`
+      return
+    }
+    if (gameId === 'plinko') {
+      $('vf-result').textContent = `Verified bucket ${Number(verified.outcome.bucket)} · ${formatPlinkoMult(Number(verified.outcome.multiplier))} · ${verified.outcome.win ? 'WIN' : 'LOSS'}`
       return
     }
     const roll = Number(verified.outcome.roll)

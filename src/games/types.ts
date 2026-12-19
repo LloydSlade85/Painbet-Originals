@@ -18,6 +18,7 @@ export interface GameMountContext {
   getTurbo?: () => boolean
   onRound: (result: RoundResult) => void
   onQuoteChange: () => void
+  onSessionSync?: () => void
 }
 
 export interface GameInstance {
