@@ -32,6 +32,7 @@ describe('hub animated tiles', () => {
     expect(lobbySource).toContain('prefers-reduced-motion')
     expect(lobbySource).toContain("id: 'operation'")
     expect(lobbySource).toContain("id: 'muay-thai'")
+    expect(lobbySource).toContain('?v=20261219op2')
     expect(lobbySource).toContain('punch: true')
   })
 })

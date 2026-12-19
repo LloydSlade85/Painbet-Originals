@@ -25,7 +25,6 @@ const LIVE_CARDS: LiveCard[] = [
     kicker: 'ARCADE · LIVE',
     subtitle: 'Cut carefully. Cash out before you flatline.',
     badge: 'ARCADE',
-    punch: true,
   },
   {
     id: 'dice',
@@ -89,12 +88,16 @@ function badgeClass(badge: LiveBadge): string {
   return 'original'
 }
 
+function tileCache(id: LiveCard['id']): string {
+  return id === 'operation' ? '?v=20261219op2' : ''
+}
+
 function tilePoster(id: LiveCard['id']): string {
-  return publicUrl(`tiles/tile-${id}.jpg`)
+  return `${publicUrl(`tiles/tile-${id}.jpg`)}${tileCache(id)}`
 }
 
 function tileVideo(id: LiveCard['id']): string {
-  return publicUrl(`tiles/tile-${id}.mp4`)
+  return `${publicUrl(`tiles/tile-${id}.mp4`)}${tileCache(id)}`
 }
 
 function cardArt(card: LiveCard, reducedMotion: boolean): string {
