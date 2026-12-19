@@ -16,6 +16,20 @@ function db(value: number): number {
   return 10 ** (value / 20)
 }
 
+export function oiiiiVoiceCount(multiplier: number): number {
+  if (multiplier >= 10) return 8
+  if (multiplier >= 5) return 6
+  if (multiplier >= 2) return 5
+  return 3
+}
+
+export function saramaRateFor(multiplier: number): number {
+  if (multiplier >= 10) return 1.25
+  if (multiplier >= 5) return 1.16
+  if (multiplier >= 2) return 1.08
+  return 1
+}
+
 export class MuayThaiAudio {
   muted = true
   private ctx: AudioContext | null = null
@@ -23,11 +37,16 @@ export class MuayThaiAudio {
   private music: GainNode | null = null
   private crowd: GainNode | null = null
   private sfx: GainNode | null = null
+  private crowdFilter: BiquadFilterNode | null = null
+  private reverb: ConvolverNode | null = null
   private buffers = new Map<string, AudioBuffer>()
   private loops = new Map<string, { src: AudioBufferSourceNode; gain: GainNode; filter?: BiquadFilterNode }>()
+  private timers = new Set<number>()
+  private voices: AudioScheduledSourceNode[] = []
   private unlocked = false
-  private lastStrike = 0
+  private lastBeat = -1
   private lastMilestone = 0
+  private roundLive = false
 
   async unlock(): Promise<void> {
     const ctx = this.ensure()
@@ -47,6 +66,8 @@ export class MuayThaiAudio {
 
   async setIdle(): Promise<void> {
     if (!this.unlocked) return
+    this.roundLive = false
+    this.cancelRoundAudio()
     this.stopLoop('sarama')
     this.stopLoop('crowd')
     await this.loop('buzz', FILES.buzz, db(-24), 3000)
@@ -55,27 +76,29 @@ export class MuayThaiAudio {
 
   async startRound(): Promise<void> {
     if (!this.unlocked) return
+    this.cancelRoundAudio()
+    this.roundLive = true
     this.stopLoop('entrance')
     this.play(FILES.bell, db(-6))
     const buzz = this.loops.get('buzz')
     if (buzz) {
       buzz.gain.gain.setTargetAtTime(db(-30), this.ensure().currentTime, 0.05)
-      window.setTimeout(() => buzz.gain.gain.setTargetAtTime(db(-24), this.ensure().currentTime, 0.2), 1000)
+      this.later(1000, () => buzz.gain.gain.setTargetAtTime(db(-24), this.ensure().currentTime, 0.2))
     }
     await this.loop('sarama', FILES.sarama, 0.0001)
     const sarama = this.loops.get('sarama')
     if (sarama) sarama.gain.gain.setTargetAtTime(db(-16), this.ensure().currentTime, 0.25)
     await this.loop('crowd', FILES.crowd, db(-20), 8000)
-    this.lastStrike = 0
+    this.lastBeat = -1
     this.lastMilestone = 0
   }
 
-  setClimb(multiplier: number): void {
-    if (!this.unlocked || this.muted) return
+  setClimb(multiplier: number, fightTime = 0): void {
+    if (!this.unlocked || this.muted || !this.roundLive) return
     const ctx = this.ensure()
     const sarama = this.loops.get('sarama')
     const crowd = this.loops.get('crowd')
-    const rate = multiplier >= 10 ? 1.25 : multiplier >= 5 ? 1.16 : multiplier >= 2 ? 1.08 : 1
+    const rate = saramaRateFor(multiplier)
     const saramaDb = multiplier >= 10 ? -7 : multiplier >= 5 ? -9 : multiplier >= 2 ? -11 : -14
     const crowdDb = multiplier >= 10 ? -11 : multiplier >= 5 ? -13 : multiplier >= 2 ? -16 : -20
     const crowdLp = multiplier >= 2 ? 8000 : 5000
@@ -87,121 +110,161 @@ export class MuayThaiAudio {
       crowd.gain.gain.setTargetAtTime(db(crowdDb), ctx.currentTime, 0.35)
       crowd.filter?.frequency.setTargetAtTime(crowdLp, ctx.currentTime, 0.4)
     }
-    const now = performance.now()
-    const gap = multiplier >= 10 ? 700 : multiplier >= 5 ? 900 : multiplier >= 2 ? 1200 : 1600
-    if (now - this.lastStrike > gap) {
-      this.lastStrike = now
+    const beatGap = multiplier >= 10 ? 0.42 : multiplier >= 5 ? 0.5 : multiplier >= 2 ? 0.62 : 0.78
+    const beat = Math.floor(Math.max(0, fightTime) / beatGap)
+    if (beat !== this.lastBeat) {
+      this.lastBeat = beat
       this.strike(multiplier)
     }
-    if ((multiplier >= 5 && this.lastMilestone < 5) || (multiplier >= 7.5 && this.lastMilestone < 7.5) || (multiplier >= 10 && this.lastMilestone < 10)) {
+    if (
+      (multiplier >= 5 && this.lastMilestone < 5) ||
+      (multiplier >= 7.5 && this.lastMilestone < 7.5) ||
+      (multiplier >= 10 && this.lastMilestone < 10)
+    ) {
       this.lastMilestone = multiplier >= 10 ? 10 : multiplier >= 7.5 ? 7.5 : 5
       this.ching()
     }
   }
 
   cashout(): void {
-    if (!this.unlocked) return
+    if (!this.unlocked || !this.roundLive) return
     const ctx = this.ensure()
     const sarama = this.loops.get('sarama')
     if (sarama) {
       const current = sarama.gain.gain.value
       sarama.gain.gain.setTargetAtTime(current * db(-8), ctx.currentTime, 0.05)
-      window.setTimeout(() => sarama.gain.gain.setTargetAtTime(current, ctx.currentTime, 0.12), 150)
+      this.later(150, () => sarama.gain.gain.setTargetAtTime(current, ctx.currentTime, 0.12))
     }
     this.play(FILES.cheer, db(-6))
     this.chime()
-    this.oiiii(multiplierVoices(3), 0.45)
+    this.oiiii(4, 0.42)
   }
 
   crash(): void {
     if (!this.unlocked) return
+    this.roundLive = false
+    this.cancelRoundAudio()
     const ctx = this.ensure()
     const sarama = this.loops.get('sarama')
     if (sarama) sarama.gain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.03)
     this.play(FILES.kick, 1, 0.85)
     this.koThump()
-    window.setTimeout(() => this.play(FILES.gasp, db(-4)), 120)
-    window.setTimeout(() => this.play(FILES.triple, db(-6)), 900)
-    window.setTimeout(() => {
+    this.later(120, () => this.play(FILES.gasp, db(-4)))
+    this.later(900, () => this.play(FILES.triple, db(-6)))
+    this.later(1600, () => {
       this.stopLoop('sarama')
       this.stopLoop('crowd')
-      void this.setIdle()
-    }, 1800)
+    })
   }
 
   destroy(): void {
+    this.cancelRoundAudio()
     for (const key of [...this.loops.keys()]) this.stopLoop(key)
     void this.ctx?.close()
     this.ctx = null
   }
 
   private strike(multiplier: number): void {
+    if (!this.roundLive) return
     const strength = multiplier >= 5 ? db(-8) : db(-14)
     this.play(FILES.kick, strength, 0.9 + Math.random() * 0.2)
     const delay = 80 + Math.random() * 100
-    window.setTimeout(() => this.oiiii(multiplierVoices(multiplier), multiplier >= 5 ? 0.85 : 0.4), delay)
+    this.later(delay, () => {
+      if (!this.roundLive) return
+      this.oiiii(oiiiiVoiceCount(multiplier), multiplier >= 5 ? 0.72 : 0.38)
+    })
   }
 
   private oiiii(voices: number, length: number): void {
-    if (this.muted) return
+    if (this.muted || !this.ctx) return
     const ctx = this.ensure()
-    const dest = this.crowd ?? ctx.destination
-    for (let i = 0; i < voices; i += 1) {
-      const start = ctx.currentTime + Math.random() * 0.18
-      const dur = length * (0.85 + Math.random() * 0.3)
-      const f0 = (300 + Math.random() * 120) * (0.85 + Math.random() * 0.3)
-      const osc = ctx.createOscillator()
-      const osc2 = ctx.createOscillator()
+    const dest = this.crowdFilter ?? this.crowd ?? ctx.destination
+    const count = Math.min(8, Math.max(3, voices))
+    for (let i = 0; i < count; i += 1) {
+      const start = ctx.currentTime + Math.random() * 0.16
+      const dur = length * (0.9 + Math.random() * 0.25)
+      const f0 = (220 + Math.random() * 90) * (0.92 + Math.random() * 0.16)
+      const tri = ctx.createOscillator()
+      const saw = ctx.createOscillator()
+      const sawGain = ctx.createGain()
       const noise = ctx.createBufferSource()
+      const noiseFilter = ctx.createBiquadFilter()
       const noiseGain = ctx.createGain()
       const f1 = ctx.createBiquadFilter()
       const f2 = ctx.createBiquadFilter()
       const f3 = ctx.createBiquadFilter()
+      const lowpass = ctx.createBiquadFilter()
       const gain = ctx.createGain()
       const pan = ctx.createStereoPanner()
-      osc.type = 'sawtooth'
-      osc2.type = 'sawtooth'
-      osc.frequency.setValueAtTime(f0, start)
-      osc2.frequency.setValueAtTime(f0 * 1.005, start)
-      osc.frequency.linearRampToValueAtTime(f0 * 1.12, start + dur * 0.25)
-      osc.frequency.linearRampToValueAtTime(f0 * 0.84, start + dur)
-      const buffer = ctx.createBuffer(1, ctx.sampleRate * dur, ctx.sampleRate)
-      const data = buffer.getChannelData(0)
-      for (let s = 0; s < data.length; s += 1) data[s] = Math.random() * 2 - 1
-      noise.buffer = buffer
-      noiseGain.gain.value = 0.03
+      tri.type = 'triangle'
+      saw.type = 'sawtooth'
+      sawGain.gain.value = 0.18
+      tri.frequency.setValueAtTime(f0, start)
+      saw.frequency.setValueAtTime(f0 * 1.003, start)
+      tri.frequency.linearRampToValueAtTime(f0 * 1.08, start + dur * 0.25)
+      tri.frequency.linearRampToValueAtTime(f0 * 0.9, start + dur)
+      noise.buffer = this.pinkNoise(dur)
+      noiseFilter.type = 'bandpass'
+      noiseFilter.frequency.value = 1400
+      noiseFilter.Q.value = 0.7
+      noiseGain.gain.value = 0.045
       f1.type = 'bandpass'
       f2.type = 'bandpass'
       f3.type = 'bandpass'
-      f1.Q.value = 8
-      f2.Q.value = 9
-      f3.Q.value = 10
+      f1.Q.value = 6
+      f2.Q.value = 7
+      f3.Q.value = 6
       f1.frequency.setValueAtTime(500, start)
       f2.frequency.setValueAtTime(900, start)
-      f3.frequency.setValueAtTime(2500, start)
-      f1.frequency.linearRampToValueAtTime(300, start + dur * 0.55)
-      f2.frequency.linearRampToValueAtTime(2300, start + dur * 0.55)
-      f3.frequency.linearRampToValueAtTime(3000, start + dur * 0.55)
+      f3.frequency.setValueAtTime(2200, start)
+      f1.frequency.linearRampToValueAtTime(320, start + dur * 0.55)
+      f2.frequency.linearRampToValueAtTime(2100, start + dur * 0.55)
+      f3.frequency.linearRampToValueAtTime(2600, start + dur * 0.55)
+      lowpass.type = 'lowpass'
+      lowpass.frequency.value = 2200
       gain.gain.setValueAtTime(0.0001, start)
-      gain.gain.linearRampToValueAtTime(0.18 / Math.sqrt(voices), start + 0.04)
-      gain.gain.setValueAtTime(0.18 / Math.sqrt(voices), start + dur * 0.7)
+      gain.gain.linearRampToValueAtTime(0.11 / Math.sqrt(count), start + 0.05)
+      gain.gain.setValueAtTime(0.11 / Math.sqrt(count), start + dur * 0.68)
       gain.gain.linearRampToValueAtTime(0.0001, start + dur)
-      pan.pan.value = Math.random() * 1.6 - 0.8
-      osc.connect(f1)
-      osc2.connect(f1)
-      noise.connect(noiseGain)
+      pan.pan.value = Math.random() * 1.4 - 0.7
+      tri.connect(f1)
+      saw.connect(sawGain)
+      sawGain.connect(f1)
+      noise.connect(noiseFilter)
+      noiseFilter.connect(noiseGain)
       noiseGain.connect(f1)
       f1.connect(f2)
       f2.connect(f3)
-      f3.connect(gain)
+      f3.connect(lowpass)
+      lowpass.connect(gain)
       gain.connect(pan)
       pan.connect(dest)
-      osc.start(start)
-      osc2.start(start)
+      if (this.reverb) pan.connect(this.reverb)
+      tri.start(start)
+      saw.start(start)
       noise.start(start)
-      osc.stop(start + dur + 0.02)
-      osc2.stop(start + dur + 0.02)
+      tri.stop(start + dur + 0.02)
+      saw.stop(start + dur + 0.02)
+      noise.stop(start + dur + 0.02)
+      this.voices.push(tri, saw, noise)
     }
+  }
+
+  private pinkNoise(duration: number): AudioBuffer {
+    const ctx = this.ensure()
+    const buffer = ctx.createBuffer(1, Math.max(1, Math.floor(ctx.sampleRate * duration)), ctx.sampleRate)
+    const data = buffer.getChannelData(0)
+    let b0 = 0
+    let b1 = 0
+    let b2 = 0
+    for (let i = 0; i < data.length; i += 1) {
+      const white = Math.random() * 2 - 1
+      b0 = 0.99765 * b0 + white * 0.099046
+      b1 = 0.963 * b1 + white * 0.2965164
+      b2 = 0.57 * b2 + white * 1.0526913
+      data[i] = (b0 + b1 + b2 + white * 0.1848) * 0.12
+    }
+    return buffer
   }
 
   private chime(): void {
@@ -222,11 +285,12 @@ export class MuayThaiAudio {
     gain.connect(this.sfx ?? ctx.destination)
     osc.start()
     osc.stop(ctx.currentTime + 0.36)
+    this.voices.push(osc)
   }
 
   private ching(): void {
-    this.tone(3100, 0.08, 0, 'square', 0.04)
-    this.tone(4700, 0.12, 0.08, 'triangle', 0.03)
+    this.tone(3100, 0.08, 0, 'triangle', 0.03)
+    this.tone(4700, 0.12, 0.08, 'triangle', 0.025)
   }
 
   private tone(freq: number, duration: number, delay: number, type: OscillatorType = 'triangle', volume = 0.08): void {
@@ -243,6 +307,7 @@ export class MuayThaiAudio {
     gain.connect(this.sfx ?? ctx.destination)
     osc.start(start)
     osc.stop(start + duration + 0.02)
+    this.voices.push(osc)
   }
 
   private play(url: string, gainValue: number, rate = 1): void {
@@ -258,6 +323,7 @@ export class MuayThaiAudio {
     src.connect(gain)
     gain.connect(this.sfx ?? ctx.destination)
     src.start()
+    this.voices.push(src)
   }
 
   private async loop(key: string, url: string, gainValue: number, lowpass?: number): Promise<void> {
@@ -295,6 +361,27 @@ export class MuayThaiAudio {
     this.loops.delete(key)
   }
 
+  private later(ms: number, fn: () => void): void {
+    const id = window.setTimeout(() => {
+      this.timers.delete(id)
+      fn()
+    }, ms)
+    this.timers.add(id)
+  }
+
+  private cancelRoundAudio(): void {
+    for (const id of this.timers) window.clearTimeout(id)
+    this.timers.clear()
+    for (const node of this.voices) {
+      try {
+        node.stop()
+      } catch {
+        /* already stopped */
+      }
+    }
+    this.voices = []
+  }
+
   private async loadAll(): Promise<void> {
     await Promise.all(Object.values(FILES).map((url) => this.load(url)))
   }
@@ -322,30 +409,39 @@ export class MuayThaiAudio {
       this.music = this.ctx.createGain()
       this.crowd = this.ctx.createGain()
       this.sfx = this.ctx.createGain()
+      this.crowdFilter = this.ctx.createBiquadFilter()
+      this.crowdFilter.type = 'highpass'
+      this.crowdFilter.frequency.value = 180
+      this.reverb = this.ctx.createConvolver()
+      this.reverb.buffer = this.impulse(1.4)
+      const wet = this.ctx.createGain()
+      wet.gain.value = 0.22
       const limiter = this.ctx.createDynamicsCompressor()
       limiter.threshold.value = -1
       limiter.ratio.value = 12
       this.music.connect(this.master)
-      this.crowd.connect(this.master)
+      this.crowd.connect(this.crowdFilter)
+      this.crowdFilter.connect(this.master)
       this.sfx.connect(this.master)
+      this.reverb.connect(wet)
+      wet.connect(this.master)
       this.master.connect(limiter)
       limiter.connect(this.ctx.destination)
       this.applyMute()
     }
     return this.ctx
   }
-}
 
-function multiplierVoices(multiplier: number): number {
-  if (multiplier >= 10) return 16 + Math.floor(Math.random() * 9)
-  if (multiplier >= 5) return 10 + Math.floor(Math.random() * 7)
-  if (multiplier >= 2) return 6 + Math.floor(Math.random() * 5)
-  return 3 + Math.floor(Math.random() * 3)
-}
-
-export function saramaRateFor(multiplier: number): number {
-  if (multiplier >= 10) return 1.25
-  if (multiplier >= 5) return 1.16
-  if (multiplier >= 2) return 1.08
-  return 1
+  private impulse(seconds: number): AudioBuffer {
+    const ctx = this.ctx as AudioContext
+    const length = Math.floor(ctx.sampleRate * seconds)
+    const buffer = ctx.createBuffer(2, length, ctx.sampleRate)
+    for (let channel = 0; channel < 2; channel += 1) {
+      const data = buffer.getChannelData(channel)
+      for (let i = 0; i < length; i += 1) {
+        data[i] = (Math.random() * 2 - 1) * (1 - i / length) ** 2
+      }
+    }
+    return buffer
+  }
 }

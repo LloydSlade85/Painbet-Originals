@@ -10,7 +10,7 @@ import {
 import { MuayThaiEngine } from '../src/games/muayThai/state.ts'
 import { generateFloats } from '../src/rgs/provablyFair.ts'
 import { RTP_PRESETS } from '../src/rgs/types.ts'
-import { saramaRateFor } from '../src/games/muayThai/audio.ts'
+import { oiiiiVoiceCount, saramaRateFor } from '../src/games/muayThai/audio.ts'
 
 describe('muay thai crash math', () => {
   it('maps HMAC floats onto the crash curve with a 1.00x floor', () => {
@@ -36,6 +36,10 @@ describe('muay thai crash math', () => {
     expect(saramaRateFor(2)).toBe(1.08)
     expect(saramaRateFor(5)).toBe(1.16)
     expect(saramaRateFor(10)).toBe(1.25)
+    expect(oiiiiVoiceCount(1.2)).toBe(3)
+    expect(oiiiiVoiceCount(2)).toBe(5)
+    expect(oiiiiVoiceCount(5)).toBe(6)
+    expect(oiiiiVoiceCount(12)).toBe(8)
   })
 
   it('is deterministic for the same server seed, client seed, and nonce', async () => {

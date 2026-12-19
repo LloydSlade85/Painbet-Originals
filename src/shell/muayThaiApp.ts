@@ -6,6 +6,7 @@ import { publicUrl } from './publicUrl.ts'
 import { MuayThaiAudio } from '../games/muayThai/audio.ts'
 import {
   MUAY_COUNTDOWN_MS,
+  MUAY_KO_IMPACT_MS,
   crashPointFromFloat,
   crashTone,
   crashWinChance,
@@ -54,17 +55,20 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
         </div>
       </header>
 
-      <div class="muay-history" id="muay-history"><span class="history-empty">No fights yet</span></div>
+      <div class="muay-toolbar">
+        <div class="muay-history" id="muay-history"><span class="history-empty">No fights yet</span></div>
+        <button type="button" class="btn muay-start" id="btn-start-fight">START FIGHT</button>
+      </div>
 
-      <section class="muay-stage" id="muay-stage">
+      <section class="muay-stage is-idle" id="muay-stage">
         <img class="muay-poster" id="muay-poster" src="${publicUrl('muay-thai/fight-poster.webp')}" alt="" />
-        <video class="muay-video is-on" id="muay-fight" muted loop playsinline preload="auto" poster="${publicUrl('muay-thai/fight-poster.webp')}"></video>
-        <video class="muay-video" id="muay-ko" muted playsinline preload="auto" poster="${publicUrl('muay-thai/ko-poster.webp')}"></video>
+        <video class="muay-video is-on" id="muay-fight" muted loop playsinline preload="auto"></video>
+        <video class="muay-video" id="muay-ko" muted playsinline preload="auto"></video>
+        <div class="muay-flash" id="muay-flash"></div>
         <div class="muay-overlay">
           <div class="muay-status" id="muay-status">NEXT FIGHT IN 4.0s</div>
           <div class="muay-mult" id="muay-mult">1.00x</div>
           <div class="muay-sub hidden" id="muay-sub">DOCTOR ON RING</div>
-          <button type="button" class="btn muay-start" id="btn-start-fight">START FIGHT</button>
         </div>
       </section>
 
@@ -189,23 +193,54 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
       }
     }
   }
-  const showFight = () => {
-    fight.classList.add('is-on')
-    ko.classList.remove('is-on')
-    $('muay-poster').setAttribute('src', publicUrl('muay-thai/fight-poster.webp'))
-    if (!reduced) void fight.play().catch(() => undefined)
-    ko.pause()
+  const waitForPaintedFrame = (video: HTMLVideoElement) =>
+    new Promise<void>((resolve) => {
+      let done = false
+      const finish = () => {
+        if (done) return
+        done = true
+        resolve()
+      }
+      const framed = video as HTMLVideoElement & {
+        requestVideoFrameCallback?: (cb: () => void) => number
+      }
+      if (framed.requestVideoFrameCallback) framed.requestVideoFrameCallback(() => finish())
+      const onReady = () => {
+        if (video.readyState >= 2) finish()
+      }
+      video.addEventListener('loadeddata', onReady, { once: true })
+      video.addEventListener('playing', onReady, { once: true })
+      window.setTimeout(finish, 280)
+    })
+
+  const cutTo = async (incoming: HTMLVideoElement, outgoing: HTMLVideoElement, restart: boolean) => {
+    outgoing.classList.add('is-on')
+    incoming.classList.remove('is-on')
+    incoming.style.zIndex = '3'
+    outgoing.style.zIndex = '2'
+    if (restart) incoming.currentTime = 0
+    if (!reduced) await incoming.play().catch(() => undefined)
+    await waitForPaintedFrame(incoming)
+    incoming.classList.add('is-on')
+    outgoing.classList.remove('is-on')
+    outgoing.pause()
+    incoming.style.zIndex = ''
+    outgoing.style.zIndex = ''
+  }
+
+  const showFight = async (fromStart: boolean) => {
+    $('muay-stage').classList.toggle('is-idle', engine.phase === 'waiting')
+    if (fromStart) {
+      fight.pause()
+      fight.currentTime = 0
+    }
+    await cutTo(fight, ko, fromStart)
     ko.currentTime = 0
   }
-  const showKo = () => {
-    fight.classList.remove('is-on')
-    ko.classList.add('is-on')
-    $('muay-poster').setAttribute('src', publicUrl('muay-thai/ko-poster.webp'))
+  const showKo = async () => {
     fight.pause()
-    if (!reduced) {
-      ko.currentTime = 0
-      void ko.play().catch(() => undefined)
-    }
+    $('muay-stage').classList.remove('is-idle')
+    await cutTo(ko, fight, true)
   }
 
   const unlockAudio = async () => {
@@ -221,7 +256,7 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
 
   const beginWaiting = () => {
     engine.beginWaiting(performance.now(), MUAY_COUNTDOWN_MS)
-    showFight()
+    void showFight(true)
     void audio.setIdle()
     $('muay-status').textContent = `NEXT FIGHT IN ${(MUAY_COUNTDOWN_MS / 1000).toFixed(1)}s`
     $('muay-mult').textContent = '1.00x'
@@ -241,7 +276,8 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
       paintFair()
       $('btn-start-fight').classList.add('hidden')
       $('muay-status').textContent = 'FIGHT'
-      showFight()
+      $('muay-stage').classList.remove('is-idle')
+      if (fight.paused && !reduced) void fight.play().catch(() => undefined)
       void audio.startRound()
       paintSlots()
     } finally {
@@ -250,8 +286,11 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
   }
 
   const settleCrash = () => {
-    showKo()
+    fight.pause()
     audio.crash()
+    const stage = $('muay-stage')
+    stage.classList.add('is-impact')
+    $('muay-flash').classList.add('is-on')
     $('muay-status').textContent = `KO! ${formatMuayMult(engine.multiplier)}`
     $('muay-mult').textContent = formatMuayMult(engine.multiplier)
     $('muay-mult').className = 'muay-mult ko'
@@ -259,6 +298,13 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
     paintHistory()
     paintSlots()
     $('muay-line').textContent = `KO at ${formatMuayMult(engine.multiplier)} · nonce ${engine.nonce}`
+    window.setTimeout(() => {
+      void showKo()
+    }, MUAY_KO_IMPACT_MS)
+    window.setTimeout(() => {
+      stage.classList.remove('is-impact')
+      $('muay-flash').classList.remove('is-on')
+    }, 220)
   }
 
   const loop = (now: number) => {
@@ -271,7 +317,7 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
       const multEl = $('muay-mult')
       multEl.textContent = formatMuayMult(engine.multiplier)
       multEl.className = `muay-mult ${engine.multiplier >= 10 ? 'hot' : engine.multiplier >= 2 ? 'gold' : ''}`
-      audio.setClimb(engine.multiplier)
+      audio.setClimb(engine.multiplier, fight.currentTime)
       for (const id of result.autoCashed) {
         const slot = engine.slots[id - 1]
         balance = Math.round((balance + slot.payout) * 100) / 100
@@ -411,6 +457,7 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
   paintFair()
   paintRtp()
   paintHistory()
+  void showFight(true)
   beginWaiting()
   raf = requestAnimationFrame(loop)
   window.addEventListener('beforeunload', () => {

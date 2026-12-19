@@ -1800,12 +1800,29 @@ body.fs-fallback .app-shell {
   .lobby-live-grid, .lobby-soon-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-.muay-shell { min-height: 100dvh; }
+html:has(.muay-shell),
+body:has(.muay-shell) {
+  height: 100dvh;
+  overflow: hidden;
+}
+.muay-shell {
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow: hidden;
+  padding: 8px 12px 10px;
+  gap: 6px;
+}
+.muay-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .muay-history {
   display: flex;
   gap: 6px;
   overflow: hidden;
   min-height: 28px;
+  flex: 1;
 }
 .muay-pill.low { color: #c5d4e4; }
 .muay-pill.mid { color: #7af6ff; border-color: rgba(0, 229, 255, 0.4); }
@@ -1813,25 +1830,58 @@ body.fs-fallback .app-shell {
 .muay-pill.moon { color: #ff8a9a; border-color: rgba(255, 59, 92, 0.5); }
 .muay-stage {
   position: relative;
-  width: 100%;
   aspect-ratio: 16 / 9;
-  max-height: min(62vh, 640px);
+  width: min(100%, calc(min(60vh, 620px) * 16 / 9));
+  max-height: 62vh;
+  margin: 0 auto;
   border-radius: 16px;
   overflow: hidden;
   background: #070b10;
   border: 1px solid var(--border);
 }
+.muay-stage.is-idle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 18%, rgba(255, 236, 190, 0.16), transparent 42%);
+  animation: muay-breathe 2.8s ease-in-out infinite;
+}
+.muay-stage.is-impact { animation: muay-shake 220ms linear; }
 .muay-poster, .muay-video {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  background: #070b10;
 }
-.muay-video { opacity: 0; transition: opacity 0.08s linear; }
-.muay-video.is-on { opacity: 1; }
+.muay-poster { z-index: 0; }
+.muay-video { opacity: 0; z-index: 1; }
+.muay-video.is-on { opacity: 1; z-index: 2; }
+.muay-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 45, 70, 0.55));
+}
+.muay-flash.is-on { opacity: 1; }
+@keyframes muay-breathe {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.8; }
+}
+@keyframes muay-shake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-3px, 1px); }
+  40% { transform: translate(3px, -1px); }
+  60% { transform: translate(-2px, 1px); }
+  80% { transform: translate(2px, 0); }
+}
 .muay-overlay {
   position: absolute;
+  z-index: 6;
   top: 0;
   left: 0;
   right: 0;
@@ -1870,9 +1920,9 @@ body.fs-fallback .app-shell {
   letter-spacing: 0.12em;
 }
 .muay-start {
-  pointer-events: auto;
-  margin-top: 6px;
-  padding: 8px 14px;
+  flex: none;
+  padding: 6px 10px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.08em;
 }
@@ -1883,8 +1933,8 @@ body.fs-fallback .app-shell {
 }
 .muay-bet {
   display: grid;
-  gap: 8px;
-  padding: 12px;
+  gap: 6px;
+  padding: 8px 10px;
   border-radius: 14px;
   border: 1px solid var(--border);
   background: linear-gradient(180deg, #121b28, #0b121a);
@@ -1903,7 +1953,7 @@ body.fs-fallback .app-shell {
   border-radius: 8px;
   padding: 4px 6px;
 }
-.muay-action { height: 48px; font-size: 16px; }
+.muay-action { height: 42px; font-size: 15px; }
 .muay-action.is-cash {
   background: linear-gradient(180deg, #7dffc4, #22c57a);
   color: #04140c;
@@ -1911,9 +1961,17 @@ body.fs-fallback .app-shell {
 #btn-fair { font-size: 10px; font-weight: 800; letter-spacing: 0.06em; }
 
 @media (max-width: 768px) {
-  .muay-stage { max-height: 42vh; }
-  .muay-bets { grid-template-columns: 1fr; }
-  .muay-mult { font-size: 40px; }
-  .muay-bet { padding: 8px; }
-  .muay-action { height: 44px; }
+  .muay-stage {
+    width: min(100%, calc(min(38vh, 420px) * 16 / 9));
+    max-height: 38vh;
+  }
+  .muay-bets { grid-template-columns: 1fr 1fr; }
+  .muay-mult { font-size: 28px; }
+  .muay-bet { padding: 6px; }
+  .muay-action { height: 38px; }
+  .muay-shell .status-line { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .muay-stage.is-idle::after,
+  .muay-stage.is-impact { animation: none; }
 }
