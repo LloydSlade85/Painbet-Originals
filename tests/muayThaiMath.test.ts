@@ -7,6 +7,7 @@ import {
   multiplierAt,
   payoutFor,
 } from '../src/games/muayThai/math.ts'
+import { MUAY_SCENES, fightSceneFor } from '../src/games/muayThai/scenes.ts'
 import { MuayThaiEngine } from '../src/games/muayThai/state.ts'
 import { generateFloats } from '../src/rgs/provablyFair.ts'
 import { RTP_PRESETS } from '../src/rgs/types.ts'
@@ -87,5 +88,17 @@ describe('muay thai state machine', () => {
     expect(result.autoCashed).toEqual([1])
     expect(engine.slots[0].status).toBe('cashed')
     expect(engine.phase).toBe('running')
+  })
+})
+
+describe('muay thai scene switcher', () => {
+  it('keeps fight as the live scene and leaves a clinch hook for 3x+', () => {
+    expect(fightSceneFor(1)).toBe('fight')
+    expect(fightSceneFor(3.2)).toBe('fight')
+    expect(MUAY_SCENES.staredown.loop).toBe(true)
+    expect(MUAY_SCENES.fight.loop).toBe(true)
+    expect(MUAY_SCENES['ko-blow'].loop).toBe(false)
+    expect(MUAY_SCENES.stretcher.video).toContain('ko-stretcher.mp4')
+    expect(MUAY_SCENES.staredown.video).toContain('v=20261219mt2')
   })
 })

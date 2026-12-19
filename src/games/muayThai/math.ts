@@ -3,8 +3,8 @@ import type { RtpPreset } from '../../rgs/types.ts'
 export const MUAY_MIN_CRASH = 1
 export const MUAY_MAX_CRASH = 1_000_000
 export const MUAY_COUNTDOWN_MS = 4000
-export const MUAY_KO_IMPACT_MS = 180
-export const MUAY_KO_HOLD_MS = 5220
+export const MUAY_KO_BLOW_FALLBACK_MS = 5200
+export const MUAY_KO_HOLD_MS = 10280
 
 export function floor2(value: number): number {
   return Math.floor(value * 100) / 100

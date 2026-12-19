@@ -149,12 +149,14 @@ export class MuayThaiAudio {
     if (sarama) sarama.gain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.03)
     this.play(FILES.kick, 1, 0.85)
     this.koThump()
-    this.later(120, () => this.play(FILES.gasp, db(-4)))
-    this.later(900, () => this.play(FILES.triple, db(-6)))
-    this.later(1600, () => {
-      this.stopLoop('sarama')
-      this.stopLoop('crowd')
-    })
+    this.play(FILES.gasp, db(-4))
+    this.play(FILES.triple, db(-6))
+    this.stopLoop('sarama')
+    this.stopLoop('crowd')
+  }
+
+  cancelPending(): void {
+    this.cancelRoundAudio()
   }
 
   destroy(): void {
