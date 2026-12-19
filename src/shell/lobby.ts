@@ -9,9 +9,7 @@ interface LiveCard {
   kicker: string
   subtitle: string
   badge: LiveBadge
-  cover?: string
-  art: 'operation' | 'cover'
-  portrait?: boolean
+  punch?: boolean
 }
 
 interface SoonCard {
@@ -27,7 +25,7 @@ const LIVE_CARDS: LiveCard[] = [
     kicker: 'ARCADE · LIVE',
     subtitle: 'Cut carefully. Cash out before you flatline.',
     badge: 'ARCADE',
-    art: 'operation',
+    punch: true,
   },
   {
     id: 'dice',
@@ -35,8 +33,6 @@ const LIVE_CARDS: LiveCard[] = [
     kicker: 'ORIGINAL · LIVE',
     subtitle: 'Roll under or over. 4 switchable arenas.',
     badge: 'ORIGINAL',
-    cover: publicUrl('arenas/dice-arena-ward.png'),
-    art: 'cover',
   },
   {
     id: 'limbo',
@@ -44,8 +40,6 @@ const LIVE_CARDS: LiveCard[] = [
     kicker: 'ORIGINAL · LIVE',
     subtitle: 'Beat the target multiplier. Radial shock stage.',
     badge: 'ORIGINAL',
-    cover: publicUrl('arenas/limbo-arena-shockbay.png'),
-    art: 'cover',
   },
   {
     id: 'plinko',
@@ -53,8 +47,6 @@ const LIVE_CARDS: LiveCard[] = [
     kicker: 'ORIGINAL · LIVE',
     subtitle: 'Drop the chip. Ride the pegs.',
     badge: 'ORIGINAL',
-    cover: publicUrl('arenas/plinko-arena-trauma.png'),
-    art: 'cover',
   },
   {
     id: 'code-red',
@@ -62,8 +54,6 @@ const LIVE_CARDS: LiveCard[] = [
     kicker: 'SLOT · LIVE',
     subtitle: 'Shock the ward. Buy Resus or chase the meter.',
     badge: 'SLOT',
-    cover: publicUrl('covers/code-red.jpg'),
-    art: 'cover',
   },
   {
     id: 'my-sick-buffalo',
@@ -71,9 +61,6 @@ const LIVE_CARDS: LiveCard[] = [
     kicker: 'COMIC ORIGINALS · LIVE',
     subtitle: 'Turn the page. Push Gary until the call ends.',
     badge: 'COMIC ORIGINALS',
-    cover: publicUrl('covers/my-sick-buffalo.webp'),
-    art: 'cover',
-    portrait: true,
   },
   {
     id: 'muay-thai',
@@ -81,8 +68,7 @@ const LIVE_CARDS: LiveCard[] = [
     kicker: 'ORIGINAL · LIVE',
     subtitle: 'Ride the fight. Cash out before the KO.',
     badge: 'ORIGINAL',
-    cover: publicUrl('covers/tile-muay-thai.jpg'),
-    art: 'cover',
+    punch: true,
   },
 ]
 
@@ -103,19 +89,32 @@ function badgeClass(badge: LiveBadge): string {
   return 'original'
 }
 
-function operationArt(): string {
+function tilePoster(id: LiveCard['id']): string {
+  return publicUrl(`tiles/tile-${id}.jpg`)
+}
+
+function tileVideo(id: LiveCard['id']): string {
+  return publicUrl(`tiles/tile-${id}.mp4`)
+}
+
+function cardArt(card: LiveCard, reducedMotion: boolean): string {
+  const poster = tilePoster(card.id)
+  const media = reducedMotion
+    ? `<img src="${poster}" alt="${card.title} cover" />`
+    : `<img src="${poster}" alt="" />
+                <video muted loop autoplay playsinline preload="metadata" poster="${poster}" aria-hidden="true">
+                  <source src="${tileVideo(card.id)}" type="video/mp4" />
+                </video>`
   return `
-    <div class="lobby-op-art" aria-hidden="true">
-      <div class="lobby-op-lamp"></div>
-      <div class="lobby-op-monitor"><span></span><span></span><span></span></div>
-      <div class="lobby-op-table"></div>
-      <div class="lobby-op-cross">+</div>
-    </div>
-  `
+              <div class="lobby-card-art${card.punch ? ' punch' : ''}">
+                ${media}
+                <em class="lobby-loop ${badgeClass(card.badge)}">${card.badge}</em>
+              </div>`
 }
 
 export function bootLobby(root: HTMLElement): void {
   document.title = 'Pain.bet Originals'
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   root.innerHTML = `
     <div class="lobby-shell">
       <header class="lobby-header">
@@ -137,10 +136,7 @@ export function bootLobby(root: HTMLElement): void {
         <div class="lobby-live-grid">
           ${LIVE_CARDS.map((card) => `
             <article class="lobby-card live" data-game="${card.id}">
-              <div class="lobby-card-art ${card.art}${card.portrait ? ' portrait' : ''}">
-                ${card.art === 'operation' ? operationArt() : `<img src="${card.cover}" alt="${card.title} cover" />`}
-                <em class="lobby-loop ${badgeClass(card.badge)}">${card.badge}</em>
-              </div>
+              ${cardArt(card, reducedMotion)}
               <div class="lobby-card-body">
                 <span class="lobby-card-kicker">${card.kicker}</span>
                 <h3>${card.title}</h3>
@@ -169,4 +165,10 @@ export function bootLobby(root: HTMLElement): void {
       </section>
     </div>
   `
+
+  if (reducedMotion) return
+  root.querySelectorAll<HTMLVideoElement>('.lobby-card-art video').forEach((video) => {
+    video.muted = true
+    void video.play().catch(() => undefined)
+  })
 }
