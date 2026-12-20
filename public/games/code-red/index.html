@@ -425,7 +425,7 @@ const CUR = { USDT: { dec: 2, bal: 1000, bets: [0.2, 0.4, 0.6, 1, 2, 4, 6, 10, 2
 const S = { cur: 'USDT', ante: false, introSeen: false, busy: false, turbo: false, auto: 0, muted: false, buyOn: true, seed: null, hash: null, client: '', nonce: 0, last: null, skip: null };
 const cu = () => CUR[S.cur], bet = () => cu().bets[cu().bi];
 const fmt = (n) => n.toLocaleString('en-US', { minimumFractionDigits: cu().dec, maximumFractionDigits: cu().dec });
-const money = (x) => Math.floor(x * bet() * Math.pow(10, cu().dec) + 1e-6) / Math.pow(10, cu().dec);
+const money = (x, b) => Math.floor(x * (b !== undefined ? b : bet()) * Math.pow(10, cu().dec) + 1e-6) / Math.pow(10, cu().dec);
 const T = (ms) => (lite ? 0 : S.turbo ? ms * 0.45 : ms);
 const wait = (ms) => new Promise((r) => setTimeout(r, T(ms)));
 // ---------- provably fair ----------
@@ -550,7 +550,7 @@ const setMsg = (h) => ($('msg').innerHTML = h);
 $('bMinus').addEventListener('click', () => { if (S.busy) return; cu().bi = Math.max(0, cu().bi - 1); hud(); });
 $('bPlus').addEventListener('click', () => { if (S.busy) return; cu().bi = Math.min(cu().bets.length - 1, cu().bi + 1); hud(); });
 // ---------- a round ----------
-async function round(mode, buyKey) { if (S.busy) return; if (mode === 'base' && S.ante) mode = 'ante'; buyKey = buyKey || 'resus'; const cost = bet() * (mode === 'buy' ? C.buys[buyKey].price : mode === 'ante' ? C.anteCost : 1);
+async function round(mode, buyKey) { if (S.busy) return; if (mode === 'base' && S.ante) mode = 'ante'; buyKey = buyKey || 'resus'; const roundBet = bet(); const cost = roundBet * (mode === 'buy' ? C.buys[buyKey].price : mode === 'ante' ? C.anteCost : 1);
   if (cost > cu().bal + 1e-9) { S.auto = 0; await message('Not enough balance', 'Lower your bet or top up to keep playing.'); return; }
   S.busy = true; cu().bal = Math.round((cu().bal - cost) * 1e6) / 1e6; hud(0); $('bSpin').classList.add('spinning');
   if (!S.seed) await newSeed(); S.nonce += 1; const seed = S.seed, hash = S.hash, nonce = S.nonce, rnd = await roundRng(seed, S.client, nonce); await newSeed();
@@ -565,7 +565,7 @@ async function round(mode, buyKey) { if (S.busy) return; if (mode === 'base' && 
     if (!R.bonus) { if (R.total > 0) tallyAdd('<span></span><span>TOTAL</span><b>' + fmt(money(R.total)) + '</b>', 'tot'); if (R.total >= 10) await bigWin(R.total); else await splash(R.total); if (R.total > 0) setMsg('WIN <b>' + fmt(money(R.total)) + '</b>'); else setMsg('NO WIN · PRESS SPIN'); }
   }
   if (R.bonus) { if (S.auto) S.auto = 0; if (mode === 'buy') await chargeSequence(); await runBonus(R, shown); }
-  cu().bal = Math.round((cu().bal + money(R.total)) * 1e6) / 1e6; hud(R.total); if (R.total > 0) delta(R.total); if (R.capped) await message('MAX WIN', 'You hit the 5,000× maximum win.');
+  cu().bal = Math.round((cu().bal + money(R.total, roundBet)) * 1e6) / 1e6; hud(R.total); if (R.total > 0) delta(R.total); if (R.capped) await message('MAX WIN', 'You hit the 5,000× maximum win.');
   $('bSpin').classList.remove('spinning'); S.busy = false; hud(R.total);
   if (S.auto > 0) { S.auto--; $('bAuto').textContent = S.auto ? 'AUTO ' + S.auto : 'AUTO'; $('bAuto').classList.toggle('on', S.auto > 0); setTimeout(() => S.auto >= 0 && round('base'), T(350)); } }
 function hype() { ['charL', 'charR'].forEach((id) => { const e = $(id); e.classList.remove('hype'); void e.offsetWidth; e.classList.add('hype'); }); }
@@ -702,7 +702,7 @@ document.querySelectorAll('#ovMenu .cta').forEach((btn) => btn.addEventListener(
   pickCard(card); }));
 $('bBuy').addEventListener('click', async () => { if (S.busy) return; menuPrices(); unflip(); deck.scrollLeft = 0; menuAnim(true); const k = await openOv('ovMenu'); menuAnim(false); if (k && k !== 'boost') { await wait(120); round('buy', k); } });
 $('mClose').addEventListener('click', () => closeOv('ovMenu', null)); $('ovMenu').addEventListener('click', (e) => { if (e.target.id === 'ovMenu') closeOv('ovMenu', null); });
-$('mMinus').addEventListener('click', () => { cu().bi = Math.max(0, cu().bi - 1); menuPrices(); hud(); }); $('mPlus').addEventListener('click', () => { cu().bi = Math.min(cu().bets.length - 1, cu().bi + 1); menuPrices(); hud(); });
+$('mMinus').addEventListener('click', () => { if (S.busy) return; cu().bi = Math.max(0, cu().bi - 1); menuPrices(); hud(); }); $('mPlus').addEventListener('click', () => { if (S.busy) return; cu().bi = Math.min(cu().bets.length - 1, cu().bi + 1); menuPrices(); hud(); });
 // live ECG strips (each card at its own heart rate) and the electric frame on Critical
 let menuRAF = null;
 function menuAnim(on) { cancelAnimationFrame(menuRAF); if (!on || lite) return; const t0 = performance.now();

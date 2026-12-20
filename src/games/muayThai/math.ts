@@ -2,6 +2,7 @@ import type { RtpPreset } from '../../rgs/types.ts'
 
 export const MUAY_MIN_CRASH = 1
 export const MUAY_MAX_CRASH = 1_000_000
+export const MUAY_MAX_WIN = 100_000
 export const MUAY_COUNTDOWN_MS = 4000
 export const MUAY_KO_BLOW_FALLBACK_MS = 5200
 export const MUAY_KO_HOLD_MS = 10280
@@ -56,6 +57,7 @@ export function crashTone(multiplier: number): 'low' | 'mid' | 'high' | 'moon' {
   return 'low'
 }
 
-export function payoutFor(bet: number, multiplier: number): number {
-  return Math.floor(bet * multiplier * 100) / 100
+export function payoutFor(bet: number, multiplier: number, maxWin = MUAY_MAX_WIN): number {
+  if (!Number.isFinite(bet) || !Number.isFinite(multiplier) || bet <= 0 || multiplier <= 0) return 0
+  return Math.min(maxWin, Math.floor(bet * multiplier * 100 + 1e-9) / 100)
 }

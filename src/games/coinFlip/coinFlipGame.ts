@@ -1,7 +1,7 @@
 import { publicUrl } from '../../shell/publicUrl.ts'
 import { formatCoin } from '../../shell/format.ts'
 import type { GameInstance, GameMountContext, GamePlugin } from '../types.ts'
-import type { MultiStepRound, RoundResult } from '../../rgs/types.ts'
+import type { MultiStepRound, RoundResult, RtpPreset } from '../../rgs/types.ts'
 import {
   clampCoinSide,
   coinWinChance,
@@ -32,10 +32,11 @@ function resultFromRound(round: MultiStepRound, win: boolean): RoundResult {
 export const coinFlipPlugin: GamePlugin = {
   id: 'coin-flip',
   mount(ctx: GameMountContext): GameInstance {
-    let pick: CoinSide = 'heads'
+    const restored = ctx.rgs.getActiveRound?.('coin-flip') ?? null
+    let active: MultiStepRound | null = restored && restored.status === 'active' ? restored : null
+    let pick: CoinSide = active ? clampCoinSide(active.publicState.pick) : 'heads'
     let busy = false
-    let active: MultiStepRound | null = null
-    let spin = 0
+    let spin = active && active.step > 0 && clampCoinSide(active.publicState.result ?? pick) === 'tails' ? 180 : 0
 
     ctx.stageEl.innerHTML = `
       <div class="coin-stage" id="coin-stage">
@@ -86,13 +87,19 @@ export const coinFlipPlugin: GamePlugin = {
     const cashBtn = ctx.controlsEl.querySelector('#coin-cash') as HTMLButtonElement
 
     const paint = () => {
-      const rtp = ctx.getRtp()
+      const rawActiveRtp = active?.publicState?.rtp
+      const rtp: RtpPreset =
+        rawActiveRtp === 96 || rawActiveRtp === 97 || rawActiveRtp === 98 || rawActiveRtp === 99
+          ? rawActiveRtp
+          : ctx.getRtp()
+      const maxWin = ctx.getSession().limits.maxWin
       const wins = active?.step ?? 0
       const next = streakMultiplier(wins + 1, rtp)
+      const nextPayout = Math.min(maxWin, Math.floor(ctx.getBet() * next * 100 + 1e-9) / 100)
       ctx.controlsEl.querySelector('#coin-chance')!.textContent = `${coinWinChance().toFixed(2)}%`
       ctx.controlsEl.querySelector('#coin-next')!.textContent = formatCoinMult(next)
       ctx.controlsEl.querySelector('#coin-payout')!.textContent = formatCoin(
-        active && active.step > 0 ? active.payout : ctx.getBet() * next,
+        active && active.step > 0 ? Math.min(maxWin, active.payout) : nextPayout,
       )
       streakEl.textContent = `STREAK ${wins}`
       multEl.textContent = formatCoinMult(active && active.step > 0 ? active.multiplier : 1)
@@ -161,6 +168,12 @@ export const coinFlipPlugin: GamePlugin = {
     cashBtn.addEventListener('click', () => {
       void doCashOut()
     })
+
+    if (active && active.step > 0) {
+      const lastSide = clampCoinSide(active.publicState.result ?? pick)
+      coin.style.transform = `translateY(0) rotateX(0deg) rotateY(${spin}deg)`
+      callout.textContent = `${lastSide.toUpperCase()} · ${formatCoinMult(active.multiplier)} · RESUMED`
+    }
 
     paint()
 

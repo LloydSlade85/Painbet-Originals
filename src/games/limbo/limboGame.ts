@@ -247,7 +247,7 @@ export const limboPlugin: GamePlugin = {
       if (document.activeElement !== targetInput) targetInput.value = q.target.toFixed(2)
       chanceEl.textContent = formatWinChance(q.winChance)
       targetStat.textContent = formatLimboMult(q.target)
-      payoutEl.textContent = formatCoin(potentialWin(ctx.getBet(), q.multiplier))
+      payoutEl.textContent = formatCoin(Math.min(ctx.getSession().limits.maxWin, potentialWin(ctx.getBet(), q.multiplier)))
       ctx.controlsEl.querySelectorAll<HTMLButtonElement>('.limbo-chip').forEach((btn) => {
         btn.classList.toggle('active', Number(btn.dataset.target) === q.target)
       })

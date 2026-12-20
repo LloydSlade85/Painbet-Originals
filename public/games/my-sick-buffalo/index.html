@@ -283,7 +283,7 @@ const playSeq = (keys) => { const g = VGEN; return (keys || []).reduce((p, k) =>
 const SN = {}; const ctx = () => { if (!SN.c) { SN.c = new (window.AudioContext || window.webkitAudioContext)(); const l = SN.c.createDynamicsCompressor(); l.threshold.value = -12; l.ratio.value = 12; SN.m = SN.c.createGain(); SN.m.gain.value = 0.45; SN.m.connect(l); l.connect(SN.c.destination); } if (SN.c.state === 'suspended') SN.c.resume(); return SN.c; };
 const tone = (f, at, dur, peak, f2) => { try { const c = ctx(), t = c.currentTime + at, o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(SN.m); o.start(t); o.stop(t + dur + 0.03); } catch (e) {} };
 const sfx = { pick: () => tone(880, 0, 0.05, 0.05), page: () => { tone(300, 0, 0.12, 0.04, 180); }, ok: () => { tone(1318, 0, 0.16, 0.08); tone(1760, 0.11, 0.24, 0.07); }, dead: () => { tone(425, 0, 0.16, 0.12, 380); tone(425, 0.24, 0.16, 0.12, 380); tone(425, 0.48, 0.22, 0.1, 340); }, cash: () => { tone(1318, 0, 0.16, 0.08); tone(1760, 0.11, 0.2, 0.07); tone(2093, 0.22, 0.32, 0.06); }, legend: () => [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, i * 0.09, 0.9, 0.06)) };
-const value = () => Math.round(S.stake * (1 - H) * S.mult * 100 + 1e-9) / 100;
+const value = () => Math.floor(S.stake * (1 - H) * S.mult * 100 + 1e-9) / 100;
 const capV = () => CAP * S.stake, overCap = (m) => S.stake * (1 - H) * S.mult * m > capV() + 1e-9;
 async function prep() { const seed = randHex(32); S.next = { seed, hash: await sha256(seed) }; $('pfHash').textContent = S.next.hash; }
 let skipFn = null; const wait = (ms) => new Promise((r) => { const t = setTimeout(r, ms); skipFn = () => { clearTimeout(t); r(); }; });
@@ -318,7 +318,7 @@ function showPage() {
   $('sceneImg').src = img(b.art); $('sceneCap').textContent = b.time + ' · PAGE ' + (S.page + 1) + ' · ' + b.title.toUpperCase() + (b.branch ? ' · BECAUSE YOU WENT HUGE' : ''); $('opener').textContent = '“' + b.opener + '”';
   $('garyImg').src = img('g_smile'); $('react').classList.remove('on'); ldHide(); $('pickArea').style.display = '';
   const live = S.phase === 'play';
-  $('picks').innerHTML = ['small', 'medium', 'huge'].map((t) => { const c = b.choices[t], T = TIERS[t], nv = Math.round(S.stake * (1 - H) * S.mult * T.s * 100 + 1e-9) / 100, blocked = overCap(T.s);
+  $('picks').innerHTML = ['small', 'medium', 'huge'].map((t) => { const c = b.choices[t], T = TIERS[t], nv = Math.floor(S.stake * (1 - H) * S.mult * T.s * 100 + 1e-9) / 100, blocked = overCap(T.s);
     return '<button class="pick ' + t + (blocked ? ' dim' : '') + '" data-t="' + t + '" type="button"' + (live && !blocked ? '' : ' disabled') + '><span class="tier">' + T.name + (blocked ? ' · OVER MAX WIN' : ' STORY') + '</span><span class="say">“' + c.line + '”</span><span class="odds"><b>×' + T.s + '</b><span>lands ' + Math.round(T.p * 100) + '%' + (live ? ' · Gary sends ' + usd(nv) : '') + '</span></span></button>'; }).join('');
   const mgK = live && (b.side || (is.side && is.side[S.page])), mgDue = mgK && !SB.offered[S.page + ':' + S.att] && !overCap(sideMin[mgK]);
   if (live && voiced() && !S.quiet && !mgDue) { stopVoice(); playKey('o_' + b.vk, VGEN); }
@@ -421,7 +421,7 @@ function finish(kind, deadKey) { if (kind === 'dead' && deadKey && S.issue) { co
     playSeq(['nk_bye', 'gv_bye']); }
   S.last.t = Date.now(); S.phase = 'over'; replay(); ui();
   const cbBtn = $('callback'), st = S.cbState;
-  if (st && S.cb < MAX_CALLBACKS) { cbBtn.style.display = ''; cbBtn.disabled = S.bal < st.cost; cbBtn.innerHTML = 'CALL GARY BACK · ' + usd(st.cost) + '<br><small style="font:700 12px var(--body);letter-spacing:0">restores his ' + usd(Math.round(S.stake * (1 - H) * st.mult * 100 + 1e-9) / 100) + ' · fresh pick on page ' + (st.page + 1) + (S.cb ? ' · call-back ' + (S.cb + 1) : '') + '</small>'; }
+  if (st && S.cb < MAX_CALLBACKS) { cbBtn.style.display = ''; cbBtn.disabled = S.bal < st.cost; cbBtn.innerHTML = 'CALL GARY BACK · ' + usd(st.cost) + '<br><small style="font:700 12px var(--body);letter-spacing:0">restores his ' + usd(Math.floor(S.stake * (1 - H) * st.mult * 100 + 1e-9) / 100) + ' · fresh pick on page ' + (st.page + 1) + (S.cb ? ' · call-back ' + (S.cb + 1) : '') + '</small>'; }
   else cbBtn.style.display = 'none'; }
 // call-back: pay stake × the multiplier reached to restore the position (worth 97% of the price, so RTP holds) and pick again on the same page
 function callBack() { const st = S.cbState; if (!st || S.cb >= MAX_CALLBACKS || S.bal < st.cost) return; stopVoice();
@@ -445,7 +445,7 @@ $('verify').addEventListener('click', async () => { const A = S.lastArcade;
   const sides = S.sides.filter((x) => x.nonce === L.nonce); let ok = true; for (const x of sides) for (const r of x.rolls) { const u = await roll(L.seed, L.nonce, x.tag + ':' + r.i); if (Math.abs(u - r.u) > 1e-12) ok = false; }
   if (sides.length) $('pfOut').textContent += '\nMini-games: ' + sides.map((x) => x.game).join(', ') + (ok ? ' ✓' : ' MISMATCH'); });
 // ---------- side bets: separate fair bets at 97%, each result from the committed seed ----------
-const r2 = (x) => Math.round(x * 100 + 1e-9) / 100;
+const r2 = (x) => Math.floor(x * 100 + 1e-9) / 100;
 const SIDE = {
   prove: { pay: '×2.91', name: 'PROVE IT!', art: 'sb_prove_head', dead: 'sb_prove', hook: 'Gary wants proof!', rule: 'Three phone screens, one is hiding Somchai munching a mango. Find him and Gary’s money ×3. Pick a fake-sick screen and the call ends.' },
   escape: { pay: 'up to ×7.37', name: 'ESCAPE SOMCHAI', art: 'c2_chase', dead: 'sb_escape', hook: 'Somchai is charging!', rule: 'Five rows of rice plots, Somchai hides in one of three per row. Every row Gary clears multiplies his money ×1.5 (up to ×7.59). Bank any time. Pick Somchai’s plot and the call ends.' },
@@ -554,8 +554,8 @@ $('sideGo').addEventListener('click', () => { if (SB.live) return; if (SB.mode =
 $('sideClose').addEventListener('click', () => { if (SB.live) return; $('side').classList.remove('on'); if (SB.mode === 'arcade') renderMG(); else playOpener(); });
 $('sideBtn').addEventListener('click', () => openSide($('sideBtn').dataset.k));
 // ---------- demo: unlock everything, and play any ending of the open issue ----------
-const chk = () => { if (DEMO_BUILD) { try { localStorage.setItem('buffalo.comic.demo', '1'); } catch (e) {} } if (location.hash === '#minigames') { try { localStorage.setItem('buffalo.comic.demo', '1'); } catch (e) {} setTimeout(() => $('mgs').scrollIntoView({ behavior: 'smooth', block: 'center' }), 300); } if (location.hash === '#demo') { try { localStorage.setItem('buffalo.comic.demo', '1'); } catch (e) {} } if (location.hash === '#nodemo') { try { localStorage.setItem('buffalo.comic.demo', '0'); } catch (e) {} }
-  let on = location.hash === '#demo' || location.hash === '#minigames'; try { on = on || localStorage.getItem('buffalo.comic.demo') === '1'; } catch (e) {} document.body.classList.toggle('demomode', on); renderShelf(); demoButtons(); };
+const chk = () => { if (location.hash === '#minigames') { setTimeout(() => $('mgs').scrollIntoView({ behavior: 'smooth', block: 'center' }), 300); }
+  const on = !!DEMO_BUILD && location.hash !== '#nodemo'; document.body.classList.toggle('demomode', on); renderShelf(); if (on) demoButtons(); else $('demoBtns').innerHTML = ''; };
 window.addEventListener('hashchange', chk);
 function demoPlans() { const is = S.issue || ISSUES[0], P = [];
   P.push(['Jackpot: ' + is.ends.legend.title, (r) => r.every((u) => u < 0.2), ['huge', 'huge', 'huge', 'huge', 'huge']]);
@@ -565,7 +565,7 @@ function demoPlans() { const is = S.issue || ISSUES[0], P = [];
 const sideDemo = () => Object.values((S.issue || ISSUES[0]).side || {}).map((k) => '<button type="button" data-s="' + k + '">Side bet: ' + SIDE[k].name + '</button>').join(' ');
 function demoButtons() { if (!S.issue) { $('demoBtns').innerHTML = MG_ALL.map((k) => '<button type="button" data-arc="' + k + '">Play mini-game: ' + SIDE[k].name + '</button>').join(' '); return; } $('demoBtns').innerHTML = demoPlans().map((p, i) => '<button type="button" data-d="' + i + '">' + p[0] + '</button>').join(' ') + ' ' + sideDemo(); }
 const waitFor = (f) => new Promise((res) => { const t = setInterval(() => { if (f()) { clearInterval(t); res(); } }, 120); });
-$('demoBtns').addEventListener('click', async (e) => { const arc = e.target.closest('[data-arc]'); if (arc) return openArcade(arc.dataset.arc); const sbt = e.target.closest('[data-s]'); if (sbt) { if (S.phase !== 'play') { if (!S.issue) { $('ds').textContent = 'Open an issue first.'; return; } await start(); } return openSide(sbt.dataset.s); } const b = e.target.closest('[data-d]'); if (!b) return; if (!S.issue) { $('ds').textContent = 'Open an issue from the shelf first.'; return; }
+$('demoBtns').addEventListener('click', async (e) => { if (!DEMO_BUILD) return; const arc = e.target.closest('[data-arc]'); if (arc) return openArcade(arc.dataset.arc); const sbt = e.target.closest('[data-s]'); if (sbt) { if (S.phase !== 'play') { if (!S.issue) { $('ds').textContent = 'Open an issue first.'; return; } await start(); } return openSide(sbt.dataset.s); } const b = e.target.closest('[data-d]'); if (!b) return; if (!S.issue) { $('ds').textContent = 'Open an issue from the shelf first.'; return; }
   if (S.phase === 'play' || S.phase === 'rolling' || S.phase === 'react') { $('ds').textContent = 'Finish this call first.'; return; }
   const [label, want, plan] = demoPlans()[Number(b.dataset.d)]; $('ds').textContent = 'Setting up…';
   for (let i = 0; i < 20000; i++) { const seed = randHex(32), r = []; for (let k = 0; k < 5; k++) r.push(await roll(seed, S.nonce + 1, k));

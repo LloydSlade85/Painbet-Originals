@@ -25,6 +25,7 @@ export interface RgsAdapter {
   startRound(request: StartRoundRequest): Promise<MultiStepRound>
   stepRound(request: StepRoundRequest): Promise<MultiStepRound>
   cashOut(request: CashOutRequest): Promise<MultiStepRound>
+  getActiveRound?(gameId: import('./types.ts').GameId): MultiStepRound | null
   subscribeRound(listener: LiveRoundListener): () => void
   betNextRound(request: LiveBetRequest): Promise<{ betId: string; balance: number }>
   cashOutLive(betId: string): Promise<RoundResult>

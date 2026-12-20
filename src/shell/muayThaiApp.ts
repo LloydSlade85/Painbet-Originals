@@ -7,15 +7,17 @@ import { MuayThaiAudio } from '../games/muayThai/audio.ts'
 import {
   MUAY_COUNTDOWN_MS,
   MUAY_KO_BLOW_FALLBACK_MS,
+  MUAY_MAX_WIN,
   crashPointFromFloat,
   crashTone,
   crashWinChance,
   formatMuayMult,
+  payoutFor,
 } from '../games/muayThai/math.ts'
 import { MUAY_SCENES, MUAY_SCENE_ORDER, fightSceneFor, type MuaySceneId } from '../games/muayThai/scenes.ts'
 import { MuayThaiEngine } from '../games/muayThai/state.ts'
 
-const LIMITS = { min: 0.1, max: 5000 }
+const LIMITS = { min: 0.1, max: 5000, maxWin: MUAY_MAX_WIN }
 
 export async function bootMuayThai(root: HTMLElement): Promise<void> {
   document.title = 'Pain.bet Originals — Muay Thai'
@@ -198,7 +200,7 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
     for (const slot of engine.slots) {
       const btn = root.querySelector(`[data-action="${slot.id}"]`) as HTMLButtonElement
       if (slot.status === 'live') {
-        btn.textContent = `CASH OUT ${formatCoin(slot.amount * engine.multiplier)}`
+        btn.textContent = `CASH OUT ${formatCoin(payoutFor(slot.amount, engine.multiplier, LIMITS.maxWin))}`
         btn.classList.add('is-cash')
       } else if (slot.status === 'queued') {
         btn.textContent = engine.phase === 'waiting' ? 'CANCEL' : 'QUEUED'

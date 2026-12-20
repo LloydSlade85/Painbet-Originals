@@ -203,7 +203,7 @@ export const plinkoPlugin: GamePlugin = {
       ctx.controlsEl.querySelectorAll<HTMLButtonElement>('.plinko-risk-btn').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.risk === risk)
       })
-      board.setBoard(rows, quote.multipliers, quote.probabilities, ctx.getBet())
+      board.setBoard(rows, quote.multipliers, quote.probabilities, ctx.getBet(), ctx.getSession().limits.maxWin)
       ctx.onQuoteChange()
     }
 

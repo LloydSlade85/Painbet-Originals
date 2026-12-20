@@ -86,6 +86,7 @@ export class PlinkoCanvas {
   private multipliers: number[] = []
   private probabilities: number[] = []
   private bet = 10
+  private maxWin = 100000
   private hoverBucket = -1
   private balls: LiveBall[] = []
   private pulses: PegPulse[] = []
@@ -117,11 +118,12 @@ export class PlinkoCanvas {
     this.start()
   }
 
-  setBoard(rows: number, multipliers: number[], probabilities: number[], bet: number): void {
+  setBoard(rows: number, multipliers: number[], probabilities: number[], bet: number, maxWin = 100000): void {
     this.rows = rows
     this.multipliers = multipliers
     this.probabilities = probabilities
     this.bet = bet
+    this.maxWin = maxWin
     this.bucketFlash = Array.from({ length: rows + 1 }, () => 0)
   }
 
@@ -454,7 +456,7 @@ export class PlinkoCanvas {
       const i = this.hoverBucket
       const mult = this.multipliers[i] ?? 0
       const chance = this.probabilities[i] ?? 0
-      const payout = Math.floor(this.bet * mult * 100) / 100
+      const payout = Math.min(this.maxWin, Math.floor(this.bet * mult * 100 + 1e-9) / 100)
       const profit = Math.round((payout - this.bet) * 100) / 100
       const label = `${formatPlinkoMult(mult)} · ${profit >= 0 ? '+' : ''}${profit.toFixed(2)} · ${(chance * 100).toFixed(chance < 0.01 ? 4 : 2)}%`
       const pos = this.bucketCenter(layout, i)

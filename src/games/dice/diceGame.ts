@@ -252,7 +252,7 @@ export const dicePlugin: GamePlugin = {
       if (document.activeElement !== targetInput) targetInput.value = q.target.toFixed(2)
       chanceEl.textContent = `${q.winChance.toFixed(2)}%`
       multEl.textContent = `${q.multiplier.toFixed(4)}×`
-      payoutEl.textContent = formatCoin(potentialWin(ctx.getBet(), q.multiplier))
+      payoutEl.textContent = formatCoin(Math.min(ctx.getSession().limits.maxWin, potentialWin(ctx.getBet(), q.multiplier)))
       marker.style.left = `${q.target}%`
       marker.querySelector('span')!.textContent = q.target.toFixed(2)
       bar.setAttribute('aria-valuenow', q.target.toFixed(2))

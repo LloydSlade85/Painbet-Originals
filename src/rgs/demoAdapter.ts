@@ -7,7 +7,7 @@ import {
   payoutForBucket,
   quotePlinko,
 } from '../games/plinko/math.ts'
-import { clampCoinSide, coinFromFloat, streakMultiplier } from '../games/coinFlip/math.ts'
+import { clampCoinSide, coinFromFloat, streakMultiplier, type CoinSide } from '../games/coinFlip/math.ts'
 import type { RgsAdapter, LiveRoundListener } from './adapter.ts'
 import {
   generateFloats,
@@ -16,9 +16,11 @@ import {
   randomHex,
 } from './provablyFair.ts'
 import {
+  RTP_PRESETS,
   RgsError,
   STEP0_CASHOUT_LOCKED,
   type CashOutRequest,
+  type GameId,
   type LaunchSessionRequest,
   type LiveBetRequest,
   type LiveRoundSnapshot,
@@ -33,12 +35,27 @@ import {
   type VerifyRoundResult,
 } from './types.ts'
 
-const DEMO_BALANCE = 10000
-const LIMITS = { min: 0.1, max: 5000, maxWin: 100000 }
+export const DEMO_BALANCE = 10000
+export const LIMITS = { min: 0.1, max: 5000, maxWin: 100000 } as const
+const DEFAULT_STORAGE_KEY = 'painbet.demo.rgs.v1'
+const MAX_SETTLED_IDS = 100
+
+export type DemoStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
+
+export interface DemoRgsOptions {
+  storage?: DemoStorage | null
+  storageKey?: string
+}
 
 interface StoredRound {
   result: RoundResult
   serverSeed: string
+}
+
+interface PersistedCoinFlipStep {
+  pick: CoinSide
+  result: CoinSide
+  float: number
 }
 
 interface ActiveMultiRound {
@@ -48,6 +65,38 @@ interface ActiveMultiRound {
   nonce: number
   rtp: RtpPreset
   mines: number[]
+  recordedSteps: PersistedCoinFlipStep[]
+}
+
+interface PersistedCoinFlip {
+  roundId: string
+  bet: number
+  step: number
+  pick: CoinSide
+  results: CoinSide[]
+  recordedSteps: PersistedCoinFlipStep[]
+  multiplier: number
+  payout: number
+  result?: CoinSide
+  float?: number
+  clientSeed: string
+  nonce: number
+  rtp: RtpPreset
+}
+
+interface PersistedFairness {
+  clientSeed: string
+  previousServerSeed: string | null
+  previousHashedServerSeed: string | null
+}
+
+interface PersistedDemoState {
+  v: 2
+  balance: number
+  rtp: RtpPreset
+  fairness: PersistedFairness
+  activeCoinFlip: PersistedCoinFlip | null
+  settledRoundIds: string[]
 }
 
 function money(value: number): number {
@@ -58,17 +107,49 @@ function floorMoney(value: number): number {
   return Math.floor(value * 100 + 1e-9) / 100
 }
 
+export function capPayout(value: number, maxWin = LIMITS.maxWin): number {
+  if (!Number.isFinite(value) || value <= 0) return 0
+  return Math.min(maxWin, floorMoney(value))
+}
+
+function isValidRtp(value: unknown): value is RtpPreset {
+  return typeof value === 'number' && (RTP_PRESETS as readonly number[]).includes(value)
+}
+
+function isValidBet(bet: number): boolean {
+  return (
+    Number.isFinite(bet) &&
+    bet >= LIMITS.min &&
+    bet <= LIMITS.max &&
+    Math.abs(bet * 100 - Math.round(bet * 100)) <= 1e-6
+  )
+}
+
 function asDiceMode(value: unknown): DiceMode {
   return value === 'over' ? 'over' : 'under'
+}
+
+function defaultStorage(): DemoStorage | null {
+  try {
+    if (typeof globalThis !== 'undefined' && 'localStorage' in globalThis && globalThis.localStorage) {
+      return globalThis.localStorage
+    }
+  } catch {
+    // Ignore storage access errors (e.g. private browsing restrictions)
+  }
+  return null
 }
 
 export class DemoRgsAdapter implements RgsAdapter {
   private session: SessionSnapshot | null = null
   private serverSeed = ''
+  private readonly storage: DemoStorage | null
+  private readonly storageKey: string
   private readonly bets = new Map<string, RoundResult>()
   private readonly rounds = new Map<string, StoredRound>()
   private readonly multi = new Map<string, ActiveMultiRound>()
   private readonly multiIdempotency = new Map<string, MultiStepRound>()
+  private settledRoundIds: string[] = []
   private liveListeners = new Set<LiveRoundListener>()
   private liveTimer: ReturnType<typeof setInterval> | null = null
   private liveSnapshot: LiveRoundSnapshot = {
@@ -80,7 +161,19 @@ export class DemoRgsAdapter implements RgsAdapter {
   private liveBets = new Map<string, { bet: number; autoCashOut: number | null }>()
   private betChain: Promise<void> = Promise.resolve()
 
+  constructor(options?: DemoRgsOptions) {
+    this.storage = options?.storage !== undefined ? options.storage : defaultStorage()
+    this.storageKey = options?.storageKey ?? DEFAULT_STORAGE_KEY
+  }
+
   async launchSession(request: LaunchSessionRequest): Promise<SessionSnapshot> {
+    const restored = await this.restorePersistedState(request)
+    if (restored) {
+      this.session = restored
+      this.persist()
+      return this.snapshot()
+    }
+
     this.serverSeed = randomHex(32)
     const hashedServerSeed = await hashServerSeed(this.serverSeed)
     this.session = {
@@ -99,6 +192,7 @@ export class DemoRgsAdapter implements RgsAdapter {
       },
       demo: true,
     }
+    this.persist()
     return this.snapshot()
   }
 
@@ -106,9 +200,19 @@ export class DemoRgsAdapter implements RgsAdapter {
     return this.session ? this.snapshot() : null
   }
 
+  getActiveRound(gameId: GameId): MultiStepRound | null {
+    for (const active of this.multi.values()) {
+      if (active.round.gameId === gameId && active.round.status === 'active') {
+        return { ...active.round, publicState: { ...active.round.publicState } }
+      }
+    }
+    return null
+  }
+
   async setRtp(rtp: RtpPreset): Promise<SessionSnapshot> {
     const session = this.requireSession()
     session.rtp = rtp
+    this.persist()
     return this.snapshot()
   }
 
@@ -118,6 +222,7 @@ export class DemoRgsAdapter implements RgsAdapter {
       throw new RgsError('BAD_AMOUNT', 'Refill amount must be positive.')
     }
     session.balance = money(session.balance + floorMoney(amount))
+    this.persist()
     return this.snapshot()
   }
 
@@ -140,15 +245,16 @@ export class DemoRgsAdapter implements RgsAdapter {
     const nonce = session.fairness.nonce
     const float = await hmacFloat(this.serverSeed, session.fairness.clientSeed, nonce, 0)
     const outcome = await this.resolveSingle(request, float, session.rtp, nonce)
-    session.balance = money(session.balance - request.bet + outcome.payout)
+    const cappedPayout = capPayout(outcome.payout)
+    session.balance = money(session.balance - request.bet + cappedPayout)
     session.fairness.nonce += 1
 
     const result: RoundResult = {
       roundId: `rnd-${nonce}-${randomHex(4)}`,
       gameId: request.gameId,
       bet: request.bet,
-      payout: outcome.payout,
-      profit: money(outcome.payout - request.bet),
+      payout: cappedPayout,
+      profit: money(cappedPayout - request.bet),
       win: outcome.win,
       multiplier: outcome.multiplier,
       nonce,
@@ -160,6 +266,7 @@ export class DemoRgsAdapter implements RgsAdapter {
     }
     this.bets.set(request.idempotencyKey, result)
     this.rounds.set(result.roundId, { result, serverSeed: this.serverSeed })
+    this.persist()
     return result
   }
 
@@ -175,6 +282,11 @@ export class DemoRgsAdapter implements RgsAdapter {
 
     const session = this.requireSession()
     this.assertBet(request.bet)
+
+    if (request.gameId === 'coin-flip' && this.getActiveRound('coin-flip')) {
+      throw new RgsError('ROUND_ACTIVE', 'Finish or cash out the active Coin Flip round first.')
+    }
+
     if (session.balance < request.bet) {
       throw new RgsError('INSUFFICIENT_FUNDS', 'Not enough COIN for this bet.')
     }
@@ -193,7 +305,7 @@ export class DemoRgsAdapter implements RgsAdapter {
         multiplier: 1,
         payout: 0,
         cashOutLocked: true,
-        publicState: { pick: clampCoinSide(request.params.pick), results: [] },
+        publicState: { pick: clampCoinSide(request.params.pick), results: [], rtp: session.rtp },
         balance: session.balance,
         nonce,
       }
@@ -204,9 +316,12 @@ export class DemoRgsAdapter implements RgsAdapter {
         nonce,
         rtp: session.rtp,
         mines: [],
+        recordedSteps: [],
       })
-      this.multiIdempotency.set(request.idempotencyKey, round)
-      return { ...round, publicState: { ...round.publicState } }
+      const snapshot = { ...round, publicState: { ...round.publicState } }
+      this.multiIdempotency.set(request.idempotencyKey, snapshot)
+      this.persist()
+      return snapshot
     }
 
     const mineCount = Math.max(1, Math.min(24, Number(request.params.mines ?? 3)))
@@ -244,9 +359,12 @@ export class DemoRgsAdapter implements RgsAdapter {
       nonce,
       rtp: session.rtp,
       mines: tiles.slice(0, mineCount),
+      recordedSteps: [],
     })
-    this.multiIdempotency.set(request.idempotencyKey, round)
-    return { ...round, publicState: { ...round.publicState } }
+    const snapshot = { ...round, publicState: { ...round.publicState } }
+    this.multiIdempotency.set(request.idempotencyKey, snapshot)
+    this.persist()
+    return snapshot
   }
 
   async stepRound(request: StepRoundRequest): Promise<MultiStepRound> {
@@ -274,20 +392,23 @@ export class DemoRgsAdapter implements RgsAdapter {
         : []
       results.push(result)
       active.round.step += 1
-      active.round.publicState = { pick, results, result, float }
+      active.round.publicState = { pick, results, result, float, rtp: active.rtp }
       if (result !== pick) {
         active.round.status = 'lost'
         active.round.multiplier = 0
         active.round.payout = 0
         active.round.cashOutLocked = true
+        this.markSettled(active.round.roundId)
       } else {
+        active.recordedSteps.push({ pick, result, float })
         active.round.cashOutLocked = false
         active.round.multiplier = streakMultiplier(active.round.step, active.rtp)
-        active.round.payout = floorMoney(active.round.bet * active.round.multiplier)
+        active.round.payout = capPayout(active.round.bet * active.round.multiplier)
       }
       active.round.balance = session.balance
       const snapshot = { ...active.round, publicState: { ...active.round.publicState } }
       this.multiIdempotency.set(request.idempotencyKey, snapshot)
+      this.persist()
       return snapshot
     }
 
@@ -308,16 +429,18 @@ export class DemoRgsAdapter implements RgsAdapter {
       active.round.multiplier = 0
       active.round.payout = 0
       active.round.publicState = { ...active.round.publicState, revealed, hit: tile }
+      this.markSettled(active.round.roundId)
     } else {
       const rtpFactor = active.rtp / 100
       active.round.multiplier = Math.floor((1 + active.round.step * 0.35) * rtpFactor * 10000) / 10000
-      active.round.payout = floorMoney(active.round.bet * active.round.multiplier)
+      active.round.payout = capPayout(active.round.bet * active.round.multiplier)
       active.round.publicState = { ...active.round.publicState, revealed }
     }
 
     active.round.balance = session.balance
     const snapshot = { ...active.round, publicState: { ...active.round.publicState } }
     this.multiIdempotency.set(request.idempotencyKey, snapshot)
+    this.persist()
     return snapshot
   }
 
@@ -343,12 +466,16 @@ export class DemoRgsAdapter implements RgsAdapter {
       )
     }
 
+    const payout = capPayout(active.round.payout)
     active.round.status = 'cashed'
     active.round.cashOutLocked = false
-    session.balance = money(session.balance + active.round.payout)
+    active.round.payout = payout
+    session.balance = money(session.balance + payout)
     active.round.balance = session.balance
+    this.markSettled(active.round.roundId)
     const snapshot = { ...active.round, publicState: { ...active.round.publicState } }
     this.multiIdempotency.set(request.idempotencyKey, snapshot)
+    this.persist()
     return snapshot
   }
 
@@ -374,6 +501,7 @@ export class DemoRgsAdapter implements RgsAdapter {
     session.balance = money(session.balance - request.bet)
     const betId = `live-${randomHex(6)}`
     this.liveBets.set(betId, { bet: request.bet, autoCashOut: request.autoCashOut })
+    this.persist()
     return { betId, balance: session.balance }
   }
 
@@ -385,9 +513,10 @@ export class DemoRgsAdapter implements RgsAdapter {
       throw new RgsError('LIVE_NOT_RUNNING', 'Crash round is not running.')
     }
     const multiplier = this.liveSnapshot.multiplier
-    const payout = floorMoney(liveBet.bet * multiplier)
+    const payout = capPayout(liveBet.bet * multiplier)
     session.balance = money(session.balance + payout)
     this.liveBets.delete(betId)
+    this.persist()
     return {
       roundId: this.liveSnapshot.roundId,
       gameId: 'crash',
@@ -405,18 +534,32 @@ export class DemoRgsAdapter implements RgsAdapter {
     }
   }
 
+  private hasActiveMultiRound(): boolean {
+    for (const active of this.multi.values()) {
+      if (active.round.status === 'active') return true
+    }
+    return false
+  }
+
   async rotateSeed(): Promise<SessionSnapshot> {
     const session = this.requireSession()
+    if (this.hasActiveMultiRound()) {
+      throw new RgsError('ACTIVE_ROUND', 'Finish or cash out the active round before rotating seeds.')
+    }
     session.fairness.previousServerSeed = this.serverSeed
     session.fairness.previousHashedServerSeed = session.fairness.hashedServerSeed
     this.serverSeed = randomHex(32)
     session.fairness.hashedServerSeed = await hashServerSeed(this.serverSeed)
     session.fairness.nonce = 0
+    this.persist()
     return this.snapshot()
   }
 
   async setClientSeed(clientSeed: string): Promise<SessionSnapshot> {
     const session = this.requireSession()
+    if (this.hasActiveMultiRound()) {
+      throw new RgsError('ACTIVE_ROUND', 'Finish or cash out the active round before changing the client seed.')
+    }
     const trimmed = clientSeed.trim()
     if (trimmed.length < 4 || trimmed.length > 64) {
       throw new RgsError('BAD_CLIENT_SEED', 'Client seed must be 4–64 characters.')
@@ -427,6 +570,7 @@ export class DemoRgsAdapter implements RgsAdapter {
     session.fairness.hashedServerSeed = await hashServerSeed(this.serverSeed)
     session.fairness.clientSeed = trimmed
     session.fairness.nonce = 0
+    this.persist()
     return this.snapshot()
   }
 
@@ -523,7 +667,7 @@ export class DemoRgsAdapter implements RgsAdapter {
       const quote = quoteDice(target, mode, rtp)
       const roll = rollFromFloat(float)
       const win = diceWins(roll, quote.target, quote.mode)
-      const payout = win ? floorMoney(request.bet * quote.multiplier) : 0
+      const payout = win ? capPayout(request.bet * quote.multiplier) : 0
       return {
         win,
         payout,
@@ -541,7 +685,7 @@ export class DemoRgsAdapter implements RgsAdapter {
       const quote = quoteLimbo(clampLimboTarget(Number(request.params.target ?? 2)), rtp)
       const result = limboResultFromFloat(float, rtp)
       const win = limboWins(result, quote.target)
-      const payout = win ? floorMoney(request.bet * quote.multiplier) : 0
+      const payout = win ? capPayout(request.bet * quote.multiplier) : 0
       return {
         win,
         payout,
@@ -567,7 +711,7 @@ export class DemoRgsAdapter implements RgsAdapter {
       })
       const path = pathFromFloats(floats, rows)
       const multiplier = quote.multipliers[path.bucket] ?? 0
-      const payout = payoutForBucket(request.bet, multiplier)
+      const payout = capPayout(payoutForBucket(request.bet, multiplier))
       return {
         win: multiplier >= 1,
         payout,
@@ -614,13 +758,225 @@ export class DemoRgsAdapter implements RgsAdapter {
     }, 250)
   }
 
-  private assertBet(bet: number): void {
+  private markSettled(roundId: string): void {
+    if (!this.settledRoundIds.includes(roundId)) {
+      this.settledRoundIds.push(roundId)
+      if (this.settledRoundIds.length > MAX_SETTLED_IDS) {
+        this.settledRoundIds = this.settledRoundIds.slice(-MAX_SETTLED_IDS)
+      }
+    }
+  }
+
+  private findActiveCoinFlip(): ActiveMultiRound | null {
+    for (const active of this.multi.values()) {
+      if (active.round.gameId === 'coin-flip' && active.round.status === 'active') {
+        return active
+      }
+    }
+    return null
+  }
+
+  private persist(): void {
+    if (!this.storage || !this.session) return
+    try {
+      const activeCf = this.findActiveCoinFlip()
+      const payload: PersistedDemoState = {
+        v: 2,
+        balance: this.session.balance,
+        rtp: this.session.rtp,
+        fairness: {
+          clientSeed: this.session.fairness.clientSeed,
+          previousServerSeed: this.session.fairness.previousServerSeed,
+          previousHashedServerSeed: this.session.fairness.previousHashedServerSeed,
+        },
+        activeCoinFlip: activeCf
+          ? {
+              roundId: activeCf.round.roundId,
+              bet: activeCf.round.bet,
+              step: activeCf.round.step,
+              pick: clampCoinSide(activeCf.round.publicState.pick),
+              results: activeCf.recordedSteps.map((s) => s.result),
+              recordedSteps: activeCf.recordedSteps.map((s) => ({
+                pick: s.pick,
+                result: s.result,
+                float: s.float,
+              })),
+              multiplier: activeCf.round.multiplier,
+              payout: activeCf.round.payout,
+              result:
+                activeCf.recordedSteps.length > 0
+                  ? activeCf.recordedSteps[activeCf.recordedSteps.length - 1]!.result
+                  : undefined,
+              float:
+                activeCf.recordedSteps.length > 0
+                  ? activeCf.recordedSteps[activeCf.recordedSteps.length - 1]!.float
+                  : undefined,
+              clientSeed: activeCf.clientSeed,
+              nonce: activeCf.nonce,
+              rtp: activeCf.rtp,
+            }
+          : null,
+        settledRoundIds: this.settledRoundIds.slice(-MAX_SETTLED_IDS),
+      }
+      this.storage.setItem(this.storageKey, JSON.stringify(payload))
+    } catch {
+      // Ignore storage quota / privacy errors
+    }
+  }
+
+  private async restorePersistedState(request: LaunchSessionRequest): Promise<SessionSnapshot | null> {
+    if (!this.storage) return null
+    let raw: string | null = null
+    try {
+      raw = this.storage.getItem(this.storageKey)
+    } catch {
+      return null
+    }
+    if (!raw) return null
+
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(raw)
+    } catch {
+      return null
+    }
+    if (!parsed || typeof parsed !== 'object') return null
+    const data = parsed as Partial<PersistedDemoState>
+    if (data.v !== 2) return null
+    if (typeof data.balance !== 'number' || !Number.isFinite(data.balance) || data.balance < 0) return null
+    if (!data.fairness || typeof data.fairness.clientSeed !== 'string' || data.fairness.clientSeed.length < 4) {
+      return null
+    }
+
+    // Never read or reuse an unrevealed server seed from browser storage; always mint a fresh one.
+    this.serverSeed = randomHex(32)
+    const freshHashedServerSeed = await hashServerSeed(this.serverSeed)
+    this.settledRoundIds = Array.isArray(data.settledRoundIds)
+      ? data.settledRoundIds.filter((id): id is string => typeof id === 'string').slice(-MAX_SETTLED_IDS)
+      : []
+
+    const balance = money(data.balance)
+    const rtp: RtpPreset = isValidRtp(data.rtp) ? data.rtp : request.rtp
+
+    const cf = data.activeCoinFlip
     if (
-      !Number.isFinite(bet) ||
-      bet < LIMITS.min ||
-      bet > LIMITS.max ||
-      Math.abs(bet * 100 - Math.round(bet * 100)) > 1e-6
+      cf &&
+      typeof cf === 'object' &&
+      typeof cf.roundId === 'string' &&
+      cf.roundId.length > 0 &&
+      !this.settledRoundIds.includes(cf.roundId) &&
+      isValidBet(cf.bet) &&
+      typeof cf.step === 'number' &&
+      Number.isInteger(cf.step) &&
+      cf.step >= 0 &&
+      cf.step <= 50 &&
+      isValidRtp(cf.rtp) &&
+      typeof cf.clientSeed === 'string' &&
+      cf.clientSeed.length >= 4 &&
+      typeof cf.nonce === 'number' &&
+      Number.isInteger(cf.nonce) &&
+      cf.nonce >= 0 &&
+      Array.isArray(cf.recordedSteps) &&
+      cf.recordedSteps.length === cf.step &&
+      Array.isArray(cf.results) &&
+      cf.results.length === cf.step
     ) {
+      // Verify every recorded step is a valid winning flip matching results[]
+      const recordedSteps: PersistedCoinFlipStep[] = []
+      let stepsValid = true
+      for (let i = 0; i < cf.step; i += 1) {
+        const entry = cf.recordedSteps[i] as Partial<PersistedCoinFlipStep> | undefined
+        const res = cf.results[i]
+        if (
+          !entry ||
+          (entry.pick !== 'heads' && entry.pick !== 'tails') ||
+          (entry.result !== 'heads' && entry.result !== 'tails') ||
+          entry.result !== entry.pick ||
+          res !== entry.result ||
+          typeof entry.float !== 'number' ||
+          !Number.isFinite(entry.float) ||
+          entry.float < 0 ||
+          entry.float >= 1 ||
+          coinFromFloat(entry.float) !== entry.result
+        ) {
+          stepsValid = false
+          break
+        }
+        recordedSteps.push({ pick: entry.pick, result: entry.result, float: entry.float })
+      }
+
+      const expectedMultiplier = cf.step > 0 ? streakMultiplier(cf.step, cf.rtp) : 1
+      const expectedPayout = cf.step > 0 ? capPayout(cf.bet * expectedMultiplier) : 0
+      const lastRecorded = recordedSteps.length > 0 ? recordedSteps[recordedSteps.length - 1] : undefined
+      const tailMatches =
+        cf.step === 0 ||
+        (cf.result === lastRecorded?.result && cf.float === lastRecorded?.float)
+
+      if (
+        stepsValid &&
+        tailMatches &&
+        typeof cf.multiplier === 'number' &&
+        cf.multiplier === expectedMultiplier &&
+        typeof cf.payout === 'number' &&
+        cf.payout === expectedPayout &&
+        cf.payout <= LIMITS.maxWin
+      ) {
+        const pick = clampCoinSide(cf.pick)
+        const results = recordedSteps.map((s) => s.result)
+        const publicState: Record<string, unknown> = { pick, results, rtp: cf.rtp }
+        if (lastRecorded) {
+          publicState.result = lastRecorded.result
+          publicState.float = lastRecorded.float
+        }
+
+        const round: MultiStepRound = {
+          roundId: cf.roundId,
+          gameId: 'coin-flip',
+          bet: cf.bet,
+          step: cf.step,
+          status: 'active',
+          multiplier: expectedMultiplier,
+          payout: expectedPayout,
+          cashOutLocked: cf.step < 1,
+          publicState,
+          balance,
+          nonce: 0,
+        }
+        // Future Coin Flip steps after reload MUST use a fresh random server seed.
+        this.multi.set(round.roundId, {
+          round,
+          serverSeed: randomHex(32),
+          clientSeed: cf.clientSeed,
+          nonce: 0,
+          rtp: cf.rtp,
+          mines: [],
+          recordedSteps,
+        })
+      }
+    }
+
+    return {
+      sessionId: `demo-${randomHex(8)}`,
+      gameId: request.gameId,
+      currency: request.currency,
+      rtp,
+      balance,
+      limits: { ...LIMITS },
+      fairness: {
+        hashedServerSeed: freshHashedServerSeed,
+        clientSeed: data.fairness.clientSeed,
+        nonce: 0,
+        previousServerSeed:
+          typeof data.fairness.previousServerSeed === 'string' ? data.fairness.previousServerSeed : null,
+        previousHashedServerSeed:
+          typeof data.fairness.previousHashedServerSeed === 'string' ? data.fairness.previousHashedServerSeed : null,
+      },
+      demo: true,
+    }
+  }
+
+  private assertBet(bet: number): void {
+    if (!isValidBet(bet)) {
       throw new RgsError('BAD_BET', `Bet must be between ${LIMITS.min} and ${LIMITS.max} COIN (max 2 decimals).`)
     }
   }
