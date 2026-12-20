@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { coinFromFloat, streakMultiplier } from '../src/games/coinFlip/math.ts'
+import { coinFromFloat, nextCoinSpin, streakMultiplier } from '../src/games/coinFlip/math.ts'
 import { DemoRgsAdapter } from '../src/rgs/demoAdapter.ts'
 
 describe('coin flip math', () => {
@@ -47,5 +47,15 @@ describe('coin flip math', () => {
     } else {
       expect(round.status).toBe('lost')
     }
+  })
+
+  it('lands the coin on the called face after every previous result', () => {
+    let spin = 0
+    for (const side of ['tails', 'tails', 'heads', 'heads', 'tails', 'heads'] as const) {
+      spin = nextCoinSpin(spin, side)
+      expect(spin % 360).toBe(side === 'tails' ? 180 : 0)
+    }
+    expect(nextCoinSpin(1980, 'tails', 0) % 360).toBe(180)
+    expect(nextCoinSpin(1980, 'heads', 0) % 360).toBe(0)
   })
 })

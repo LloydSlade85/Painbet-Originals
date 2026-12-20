@@ -6,6 +6,7 @@ import {
   clampCoinSide,
   coinWinChance,
   formatCoinMult,
+  nextCoinSpin,
   streakMultiplier,
   type CoinSide,
 } from './math.ts'
@@ -97,7 +98,7 @@ export const coinFlipPlugin: GamePlugin = {
     const flipTo = (side: CoinSide) => {
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       const turns = reduced ? 0 : 5
-      const target = spin + turns * 360 + (side === 'tails' ? 180 : 0)
+      const target = nextCoinSpin(spin, side, turns)
       spin = target
       coin.style.transition = reduced ? 'none' : 'transform 1.15s cubic-bezier(.2,.7,.2,1)'
       coin.style.transform = `translateY(-18px) rotateX(18deg) rotateY(${target}deg)`

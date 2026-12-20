@@ -22,3 +22,11 @@ export function formatCoinMult(value: number): string {
 export function coinWinChance(): number {
   return 50
 }
+
+export function nextCoinSpin(spin: number, side: CoinSide, turns = 5): number {
+  const currentMod = ((spin % 360) + 360) % 360
+  const desired = side === 'tails' ? 180 : 0
+  let extra = desired - currentMod
+  if (extra < 0) extra += 360
+  return spin + turns * 360 + extra
+}
