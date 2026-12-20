@@ -356,8 +356,10 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
         return
       }
       if (slot.status === 'queued' && engine.phase === 'waiting') {
-        engine.cancelBet(id)
-        balance = Math.round((balance + slot.amount) * 100) / 100
+        const refund = slot.amount
+        if (engine.cancelBet(id)) {
+          balance = Math.round((balance + refund) * 100) / 100
+        }
         paintBalance()
         paintSlots()
         return
@@ -368,8 +370,8 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
         $('muay-line').textContent = 'Not enough COIN — tap the balance pill to refill.'
         return
       }
+      if (!engine.queueBet(id, amount, slotAuto(id))) return
       balance = Math.round((balance - amount) * 100) / 100
-      engine.queueBet(id, amount, slotAuto(id))
       if (engine.phase === 'running') engine.slots[id - 1].status = 'queued'
       paintBalance()
       paintSlots()
@@ -431,9 +433,12 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
     rtp = Number(btn.dataset.rtp) as RtpPreset
     paintRtp()
   })
-  $('btn-save-client').addEventListener('click', () => {
+  $('btn-save-client').addEventListener('click', async () => {
     const next = $<HTMLInputElement>('pf-client').value.trim()
-    if (next.length >= 4) {
+    if (next.length >= 4 && next.length <= 64) {
+      previousSeed = serverSeed
+      serverSeed = randomHex(32)
+      hashed = await hashServerSeed(serverSeed)
       clientSeed = next
       nonce = 0
       paintFair()

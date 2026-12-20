@@ -96,7 +96,9 @@ export const coinFlipPlugin: GamePlugin = {
       )
       streakEl.textContent = `STREAK ${wins}`
       multEl.textContent = formatCoinMult(active && active.step > 0 ? active.multiplier : 1)
-      cashBtn.classList.toggle('hidden', !(active && active.step > 0 && active.status === 'active'))
+      const canCash = Boolean(active && active.step > 0 && active.status === 'active')
+      cashBtn.classList.toggle('hidden', !canCash)
+      cashBtn.disabled = busy || !canCash
       cashBtn.textContent = active && active.step > 0 ? `CASH OUT ${formatCoin(active.payout)}` : 'CASH OUT'
       ctx.controlsEl.querySelectorAll<HTMLButtonElement>('.coin-pick').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.side === pick)
@@ -137,9 +139,10 @@ export const coinFlipPlugin: GamePlugin = {
       return result
     }
 
-    cashBtn.addEventListener('click', async () => {
-      if (!active || active.step < 1 || busy) return
+    const doCashOut = async () => {
+      if (!active || active.step < 1 || active.status !== 'active' || busy) return
       busy = true
+      paint()
       try {
         const cashed = await ctx.rgs.cashOut({
           roundId: active.roundId,
@@ -153,6 +156,10 @@ export const coinFlipPlugin: GamePlugin = {
         busy = false
         paint()
       }
+    }
+
+    cashBtn.addEventListener('click', () => {
+      void doCashOut()
     })
 
     paint()
@@ -161,9 +168,7 @@ export const coinFlipPlugin: GamePlugin = {
       id: 'coin-flip',
       actionLabel: () => (busy ? 'FLIPPING…' : active && active.step > 0 ? 'FLIP AGAIN' : 'FLIP COIN'),
       streakActive: () => Boolean(active && active.status === 'active'),
-      cashOut: async () => {
-        cashBtn.click()
-      },
+      cashOut: () => doCashOut(),
       refreshQuote: paint,
       destroy: () => {
         ctx.stageEl.innerHTML = ''

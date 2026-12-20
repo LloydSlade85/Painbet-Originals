@@ -46,11 +46,16 @@ interface ActiveMultiRound {
   serverSeed: string
   clientSeed: string
   nonce: number
+  rtp: RtpPreset
   mines: number[]
 }
 
 function money(value: number): number {
   return Math.round(value * 100) / 100
+}
+
+function floorMoney(value: number): number {
+  return Math.floor(value * 100 + 1e-9) / 100
 }
 
 function asDiceMode(value: unknown): DiceMode {
@@ -109,7 +114,10 @@ export class DemoRgsAdapter implements RgsAdapter {
 
   async refillDemo(amount = DEMO_BALANCE): Promise<SessionSnapshot> {
     const session = this.requireSession()
-    session.balance = money(session.balance + amount)
+    if (!Number.isFinite(amount) || amount <= 0) {
+      throw new RgsError('BAD_AMOUNT', 'Refill amount must be positive.')
+    }
+    session.balance = money(session.balance + floorMoney(amount))
     return this.snapshot()
   }
 
@@ -156,6 +164,12 @@ export class DemoRgsAdapter implements RgsAdapter {
   }
 
   async startRound(request: StartRoundRequest): Promise<MultiStepRound> {
+    const run = this.betChain.then(() => this.startRoundLocked(request))
+    this.betChain = run.then(() => undefined, () => undefined)
+    return run
+  }
+
+  private async startRoundLocked(request: StartRoundRequest): Promise<MultiStepRound> {
     const cached = this.multiIdempotency.get(request.idempotencyKey)
     if (cached) return cached
 
@@ -188,6 +202,7 @@ export class DemoRgsAdapter implements RgsAdapter {
         serverSeed: this.serverSeed,
         clientSeed: session.fairness.clientSeed,
         nonce,
+        rtp: session.rtp,
         mines: [],
       })
       this.multiIdempotency.set(request.idempotencyKey, round)
@@ -227,6 +242,7 @@ export class DemoRgsAdapter implements RgsAdapter {
       serverSeed: this.serverSeed,
       clientSeed: session.fairness.clientSeed,
       nonce,
+      rtp: session.rtp,
       mines: tiles.slice(0, mineCount),
     })
     this.multiIdempotency.set(request.idempotencyKey, round)
@@ -234,6 +250,12 @@ export class DemoRgsAdapter implements RgsAdapter {
   }
 
   async stepRound(request: StepRoundRequest): Promise<MultiStepRound> {
+    const run = this.betChain.then(() => this.stepRoundLocked(request))
+    this.betChain = run.then(() => undefined, () => undefined)
+    return run
+  }
+
+  private async stepRoundLocked(request: StepRoundRequest): Promise<MultiStepRound> {
     const cached = this.multiIdempotency.get(request.idempotencyKey)
     if (cached) return cached
 
@@ -260,8 +282,8 @@ export class DemoRgsAdapter implements RgsAdapter {
         active.round.cashOutLocked = true
       } else {
         active.round.cashOutLocked = false
-        active.round.multiplier = streakMultiplier(active.round.step, session.rtp)
-        active.round.payout = money(active.round.bet * active.round.multiplier)
+        active.round.multiplier = streakMultiplier(active.round.step, active.rtp)
+        active.round.payout = floorMoney(active.round.bet * active.round.multiplier)
       }
       active.round.balance = session.balance
       const snapshot = { ...active.round, publicState: { ...active.round.publicState } }
@@ -287,9 +309,9 @@ export class DemoRgsAdapter implements RgsAdapter {
       active.round.payout = 0
       active.round.publicState = { ...active.round.publicState, revealed, hit: tile }
     } else {
-      const rtpFactor = session.rtp / 100
+      const rtpFactor = active.rtp / 100
       active.round.multiplier = Math.floor((1 + active.round.step * 0.35) * rtpFactor * 10000) / 10000
-      active.round.payout = money(active.round.bet * active.round.multiplier)
+      active.round.payout = floorMoney(active.round.bet * active.round.multiplier)
       active.round.publicState = { ...active.round.publicState, revealed }
     }
 
@@ -300,6 +322,12 @@ export class DemoRgsAdapter implements RgsAdapter {
   }
 
   async cashOut(request: CashOutRequest): Promise<MultiStepRound> {
+    const run = this.betChain.then(() => this.cashOutLocked(request))
+    this.betChain = run.then(() => undefined, () => undefined)
+    return run
+  }
+
+  private async cashOutLocked(request: CashOutRequest): Promise<MultiStepRound> {
     const cached = this.multiIdempotency.get(request.idempotencyKey)
     if (cached) return cached
 
@@ -357,7 +385,7 @@ export class DemoRgsAdapter implements RgsAdapter {
       throw new RgsError('LIVE_NOT_RUNNING', 'Crash round is not running.')
     }
     const multiplier = this.liveSnapshot.multiplier
-    const payout = money(liveBet.bet * multiplier)
+    const payout = floorMoney(liveBet.bet * multiplier)
     session.balance = money(session.balance + payout)
     this.liveBets.delete(betId)
     return {
@@ -393,6 +421,10 @@ export class DemoRgsAdapter implements RgsAdapter {
     if (trimmed.length < 4 || trimmed.length > 64) {
       throw new RgsError('BAD_CLIENT_SEED', 'Client seed must be 4–64 characters.')
     }
+    session.fairness.previousServerSeed = this.serverSeed
+    session.fairness.previousHashedServerSeed = session.fairness.hashedServerSeed
+    this.serverSeed = randomHex(32)
+    session.fairness.hashedServerSeed = await hashServerSeed(this.serverSeed)
     session.fairness.clientSeed = trimmed
     session.fairness.nonce = 0
     return this.snapshot()
@@ -491,7 +523,7 @@ export class DemoRgsAdapter implements RgsAdapter {
       const quote = quoteDice(target, mode, rtp)
       const roll = rollFromFloat(float)
       const win = diceWins(roll, quote.target, quote.mode)
-      const payout = win ? money(request.bet * quote.multiplier) : 0
+      const payout = win ? floorMoney(request.bet * quote.multiplier) : 0
       return {
         win,
         payout,
@@ -509,7 +541,7 @@ export class DemoRgsAdapter implements RgsAdapter {
       const quote = quoteLimbo(clampLimboTarget(Number(request.params.target ?? 2)), rtp)
       const result = limboResultFromFloat(float, rtp)
       const win = limboWins(result, quote.target)
-      const payout = win ? money(request.bet * quote.multiplier) : 0
+      const payout = win ? floorMoney(request.bet * quote.multiplier) : 0
       return {
         win,
         payout,
@@ -583,8 +615,13 @@ export class DemoRgsAdapter implements RgsAdapter {
   }
 
   private assertBet(bet: number): void {
-    if (!Number.isFinite(bet) || bet < LIMITS.min || bet > LIMITS.max) {
-      throw new RgsError('BAD_BET', `Bet must be between ${LIMITS.min} and ${LIMITS.max} COIN.`)
+    if (
+      !Number.isFinite(bet) ||
+      bet < LIMITS.min ||
+      bet > LIMITS.max ||
+      Math.abs(bet * 100 - Math.round(bet * 100)) > 1e-6
+    ) {
+      throw new RgsError('BAD_BET', `Bet must be between ${LIMITS.min} and ${LIMITS.max} COIN (max 2 decimals).`)
     }
   }
 

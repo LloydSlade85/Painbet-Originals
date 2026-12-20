@@ -2021,8 +2021,15 @@ body:has(.muay-shell) {
   .muay-shell .status-line { display: none; }
 }
 .stage:has(.coin-stage) {
-  min-height: min(62vh, 640px);
-  height: min(62vh, 640px);
+  min-height: clamp(280px, 50vh, 480px);
+  height: clamp(280px, 50vh, 480px);
+}
+.stage-column:has(.coin-stage) {
+  overflow: hidden;
+}
+.control-panel.game-coin {
+  position: relative;
+  z-index: 6;
 }
 .coin-stage {
   position: absolute;
@@ -2083,6 +2090,7 @@ body:has(.muay-shell) {
   place-items: center;
   perspective: 900px;
   z-index: 1;
+  pointer-events: none;
 }
 .coin-3d {
   position: relative;
@@ -2204,6 +2212,19 @@ body:has(.muay-shell) {
 @media (prefers-reduced-motion: reduce) {
   .muay-stage.is-idle::after,
   .muay-stage.is-impact { animation: none; }
+}
+
+/* Portrait phones and compact viewports: keep Coin Flip stage inside its flex slot and never over controls. */
+@media (max-width: 768px) {
+  .stage:has(.coin-stage) {
+    min-height: 0;
+    height: 100%;
+    max-height: 100%;
+  }
+  .coin-3d {
+    width: min(112px, 24dvh, 32vw);
+    height: min(112px, 24dvh, 32vw);
+  }
 }
 
 /* Short landscape phones: keep the coin, cash-out, and flip controls on screen. */
