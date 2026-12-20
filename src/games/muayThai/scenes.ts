@@ -2,6 +2,7 @@ import { publicUrl } from '../../shell/publicUrl.ts'
 
 export const MUAY_SCENE_CACHE = '20261219mt2'
 export const MUAY_CLINCH_CACHE = '20261219mt3'
+export const MUAY_STARDOWN_CACHE = '20261220mt4'
 
 export type MuaySceneId = 'staredown' | 'fight' | 'clinch' | 'ko-blow' | 'stretcher'
 
@@ -20,8 +21,8 @@ function cached(path: string, version: string | null): string {
 export const MUAY_SCENES: Record<MuaySceneId, MuayScene> = {
   staredown: {
     id: 'staredown',
-    video: cached('muay-thai/muay-thai-staredown.mp4', MUAY_SCENE_CACHE),
-    poster: cached('muay-thai/muay-thai-staredown.jpg', MUAY_SCENE_CACHE),
+    video: cached('muay-thai/muay-thai-staredown.mp4', MUAY_STARDOWN_CACHE),
+    poster: cached('muay-thai/muay-thai-staredown.jpg', MUAY_STARDOWN_CACHE),
     loop: true,
   },
   fight: {

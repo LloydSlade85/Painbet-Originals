@@ -102,5 +102,8 @@ describe('muay thai scene switcher', () => {
     expect(MUAY_SCENES['ko-blow'].loop).toBe(false)
     expect(MUAY_SCENES.stretcher.video).toContain('ko-stretcher.mp4')
     expect(MUAY_SCENES.clinch.video).toContain('v=20261219mt3')
+    expect(MUAY_SCENES.staredown.video).toContain('v=20261220mt4')
+    expect(MUAY_SCENES.staredown.poster).toContain('v=20261220mt4')
+    expect(MUAY_SCENES.fight.video).toContain('v=20261219mt2')
   })
 })
