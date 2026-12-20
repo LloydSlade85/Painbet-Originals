@@ -61,3 +61,35 @@ export function payoutFor(bet: number, multiplier: number, maxWin = MUAY_MAX_WIN
   if (!Number.isFinite(bet) || !Number.isFinite(multiplier) || bet <= 0 || multiplier <= 0) return 0
   return Math.min(maxWin, Math.floor(bet * multiplier * 100 + 1e-9) / 100)
 }
+
+/* ===== Winner side bet ===== */
+
+export type MuayFighter = 'red' | 'green'
+
+/** HMAC cursor of the float that picks the fight winner. The crash point uses cursor 0. */
+export const MUAY_WINNER_CURSOR = 1
+
+export const MUAY_FIGHTERS: readonly MuayFighter[] = ['red', 'green']
+
+/**
+ * Winner from the separate provably fair float V = HMAC-SHA256(serverSeed, clientSeed:nonce:1):
+ * V < 0.5 → red (left, red gloves, headband), otherwise green (right, green gloves, buzz cut).
+ * Each fighter wins with probability 1/2, independent of the crash point from cursor 0.
+ */
+export function winnerFromFloat(v: number): MuayFighter {
+  const unit = Number.isFinite(v) ? v : 0
+  return unit < 0.5 ? 'red' : 'green'
+}
+
+/** Correct winner pick pays 2 × RTP: 1.98× / 1.96× / 1.94× / 1.92×. */
+export function winnerMultiplier(rtp: RtpPreset): number {
+  return floor2(2 * (rtp / 100) + 1e-10)
+}
+
+export function winnerPayoutFor(bet: number, rtp: RtpPreset, maxWin = MUAY_MAX_WIN): number {
+  return payoutFor(bet, winnerMultiplier(rtp), maxWin)
+}
+
+export function fighterLabel(fighter: MuayFighter): string {
+  return fighter === 'red' ? 'RED' : 'GREEN'
+}

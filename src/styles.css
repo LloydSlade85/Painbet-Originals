@@ -3005,3 +3005,215 @@ body:has(.muay-shell) {
     font-size: 10.5px;
   }
 }
+
+/* ===== Muay Thai winner side bet (20 Dec 2026) ===== */
+.muay-shell {
+  display: flex;
+  flex-direction: column;
+}
+.muay-winner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(96px, 0.7fr) minmax(110px, 0.8fr);
+  grid-template-areas:
+    "head head head"
+    "picks amount action"
+    "status status status";
+  align-items: center;
+  gap: 6px 8px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, #121b28, #0b121a);
+  min-width: 0;
+}
+.muay-winner-head {
+  grid-area: head;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.muay-winner-pays {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #ffd27a;
+}
+.muay-winner-picks {
+  grid-area: picks;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  min-width: 0;
+}
+.muay-pick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #0b121a;
+  color: #c5d4e4;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.muay-pick-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+.muay-pick.is-red .muay-pick-dot { background: #ff3b4f; box-shadow: 0 0 8px rgba(255, 59, 79, 0.7); }
+.muay-pick.is-green .muay-pick-dot { background: #2fd67b; box-shadow: 0 0 8px rgba(47, 214, 123, 0.7); }
+.muay-pick.is-red.is-selected {
+  border-color: #ff3b4f;
+  color: #fff;
+  background: linear-gradient(180deg, rgba(255, 59, 79, 0.32), rgba(255, 59, 79, 0.12));
+}
+.muay-pick.is-green.is-selected {
+  border-color: #2fd67b;
+  color: #fff;
+  background: linear-gradient(180deg, rgba(47, 214, 123, 0.3), rgba(47, 214, 123, 0.1));
+}
+.muay-pick:disabled { cursor: not-allowed; opacity: 0.7; }
+.muay-pick.is-winner { opacity: 1; box-shadow: 0 0 0 2px #ffd27a inset; }
+.muay-winner-amount {
+  grid-area: amount;
+  min-width: 0;
+}
+.muay-winner-amount input { min-width: 0; width: 100%; }
+.muay-winner-action {
+  grid-area: action;
+  height: 40px;
+  min-height: 40px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  background: linear-gradient(180deg, #ffd27a, #ff9a1f);
+  color: #1a0e02;
+}
+.muay-winner-action.is-cancel {
+  background: transparent;
+  border: 1px solid rgba(255, 90, 110, 0.6);
+  color: #ffd0d6;
+}
+.muay-winner-action.is-won {
+  background: linear-gradient(180deg, #7dffc4, #22c57a);
+  color: #04140c;
+  opacity: 1;
+}
+.muay-winner-action.is-lost { opacity: 0.8; }
+.muay-winner-action:disabled { cursor: not-allowed; }
+.muay-winner-status {
+  grid-area: status;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #8fa6bd;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.muay-winner-banner {
+  margin-top: 6px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+}
+.muay-winner-banner.is-red {
+  color: #fff;
+  background: rgba(200, 24, 44, 0.85);
+  border: 1px solid #ff6b7d;
+}
+.muay-winner-banner.is-green {
+  color: #03160b;
+  background: rgba(47, 214, 123, 0.9);
+  border: 1px solid #8dffbe;
+}
+
+@media (max-width: 640px) {
+  .muay-winner {
+    grid-template-columns: minmax(0, 1fr) minmax(120px, 0.6fr);
+    grid-template-areas:
+      "head head"
+      "picks picks"
+      "amount action"
+      "status status";
+    padding: 6px 8px;
+  }
+}
+
+/* Phone landscape: winner bet becomes a slim strip under the arena on the left */
+@media (max-height: 520px) and (orientation: landscape) {
+  .muay-shell {
+    display: grid;
+    grid-template-areas:
+      "top top"
+      "toolbar bets"
+      "stage bets"
+      "winner bets";
+    grid-template-rows: 42px auto minmax(0, 1fr) auto;
+  }
+  .muay-shell .muay-winner {
+    grid-area: winner;
+    grid-template-columns: auto minmax(0, 1fr) minmax(96px, 0.55fr) minmax(104px, 0.6fr);
+    grid-template-areas:
+      "head picks picks picks"
+      "head amount amount action";
+    gap: 4px 6px;
+    padding: 4px 6px;
+    border-radius: 10px;
+  }
+  .muay-shell .muay-winner-head {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0;
+    font-size: 10px;
+    line-height: 1.15;
+  }
+  .muay-shell .muay-winner-head strong { white-space: nowrap; }
+  .muay-shell .muay-winner-pays { font-size: 9.5px; }
+  .muay-shell .muay-winner-picks { gap: 4px; }
+  .muay-shell .muay-pick {
+    min-height: 34px;
+    font-size: 10.5px;
+    gap: 4px;
+    padding: 0 4px;
+  }
+  .muay-shell .muay-winner-amount {
+    height: 34px;
+    min-height: 34px;
+    padding: 0 6px;
+  }
+  .muay-shell .muay-winner-action {
+    height: 34px;
+    min-height: 34px;
+    font-size: 11px;
+    padding: 0 4px;
+  }
+  .muay-shell .muay-winner-status { display: none; }
+  .muay-shell .muay-winner-banner { font-size: 10px; margin-top: 3px; padding: 2px 8px; }
+}
+
+/* Short portrait phones: keep the arena at full size and let the page scroll instead of squashing the stage */
+@media (max-width: 640px) and (orientation: portrait) {
+  .muay-shell .muay-stage,
+  .muay-shell .muay-bets,
+  .muay-shell .muay-winner,
+  .muay-shell .muay-toolbar {
+    flex-shrink: 0;
+  }
+}

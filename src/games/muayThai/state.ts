@@ -1,4 +1,4 @@
-import { MUAY_KO_HOLD_MS, crashPointFromFloat, multiplierAt, payoutFor } from './math.ts'
+import { MUAY_KO_HOLD_MS, crashPointFromFloat, multiplierAt, payoutFor, type MuayFighter } from './math.ts'
 import type { RtpPreset } from '../../rgs/types.ts'
 
 export type MuayPhase = 'waiting' | 'running' | 'crashed'
@@ -21,6 +21,7 @@ export interface MuayRoundSnapshot {
   nonce: number
   history: number[]
   slots: [MuayBetSlot, MuayBetSlot]
+  winner: MuayFighter | null
 }
 
 function emptySlot(id: 1 | 2, amount = 10): MuayBetSlot {
@@ -35,6 +36,10 @@ export class MuayThaiEngine {
   nonce = 0
   history: number[] = []
   slots: [MuayBetSlot, MuayBetSlot] = [emptySlot(1), emptySlot(2)]
+  /** Fight winner committed at the bell from HMAC cursor 1; null before the fight and during the next wait. */
+  winner: MuayFighter | null = null
+  /** Winner of the most recent finished fight, for display and verification. */
+  lastWinner: MuayFighter | null = null
   private runStartedAt = 0
   private crashStartedAt = 0
   private waitStartedAt = 0
@@ -49,6 +54,7 @@ export class MuayThaiEngine {
       nonce: this.nonce,
       history: this.history.slice(),
       slots: [{ ...this.slots[0] }, { ...this.slots[1] }],
+      winner: this.winner,
     }
   }
 
@@ -56,6 +62,8 @@ export class MuayThaiEngine {
     this.phase = 'waiting'
     this.multiplier = 1
     this.crashPoint = null
+    if (this.winner !== null) this.lastWinner = this.winner
+    this.winner = null
     this.countdownMs = countdownMs
     this.waitDuration = countdownMs
     this.waitStartedAt = now
@@ -86,7 +94,8 @@ export class MuayThaiEngine {
     return true
   }
 
-  startFight(now: number, crashPoint: number, nonce: number): void {
+  startFight(now: number, crashPoint: number, nonce: number, winner: MuayFighter | null = null): void {
+    this.winner = winner
     this.phase = 'running'
     this.multiplier = 1
     this.crashPoint = crashPoint
