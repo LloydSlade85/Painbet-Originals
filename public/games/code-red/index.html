@@ -264,15 +264,28 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 }
 @media (max-height:500px) and (orientation:landscape){
   html,body{overflow:hidden;height:100dvh}
-  .app{height:100dvh;min-height:0;padding:36px 8px 4px;gap:4px 8px;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr auto auto;grid-template-areas:"reels right" "reels left" "hud hud";align-items:center}
+  .app{height:100dvh;min-height:0;padding:6px 8px 6px;gap:6px 10px;grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;grid-template-areas:"reels right" "reels left" "hud hud";align-items:center;align-content:stretch}
   .logo{display:none}
-  .frame{padding:5px;border-radius:12px}
-  .right{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px;justify-content:center;min-width:0}
-  .buy{padding:5px 8px;font-size:10px;min-width:0}
-  .spin{width:54px;flex-shrink:0}
-  .left{min-width:0}
-  .left .panel{padding:4px 6px}
+  .frame{padding:4px;border-radius:12px;align-self:center;justify-self:center;max-height:100%}
+  .right{flex-direction:row;flex-wrap:nowrap;align-items:center;gap:6px;justify-content:center;min-width:0;padding-top:34px}
+  .buy{padding:5px 8px;font-size:10px;min-width:0;flex:0 1 auto}
+  .buy small{font-size:8px!important;letter-spacing:.14em!important}
+  .buy b{font-size:13px}
+  .spin{width:52px;height:52px;flex-shrink:0}
+  .small{gap:5px;flex-shrink:0}
+  .rb{width:44px;height:44px;font-size:9px}
+  .left{min-width:0;align-self:start}
+  .left .panel{padding:5px 8px}
   .hr canvas{height:16px}
+  .hud{flex-wrap:nowrap;align-items:center;gap:6px;width:100%;padding:0}
+  .hud .box{flex:1 1 0;min-width:0;padding:4px 8px}
+  .hud .box small{font-size:9px}
+  .hud .box b{font-size:13px}
+  .hud .betwrap{order:0;flex:1.15 1 0}
+  .hud .betbox button{width:30px;height:30px}
+  .hud .msg,.hud .sweeps,.buildtag{display:none}
+  .topbtns{top:6px;right:8px;gap:6px}
+  .topbtns button{width:32px;height:32px;font-size:13px}
   .bar{padding:4px 6px;gap:4px;flex-wrap:wrap;max-width:100%}
 }
 @media (prefers-reduced-motion:reduce){.cell,.cell.win,.cell.sc,.alarm{animation:none!important}}
@@ -466,8 +479,8 @@ const sfx = { land: (c) => tone(140 + c * 12, .09, 'triangle', .07, 70), win: (n
 // ---------- grid geometry ----------
 const grid = $('grid'); let cs = 100, cells = [];
 function sizeGrid() { const app = $('app').getBoundingClientRect(), narrow = innerWidth <= 900, shortLand = innerHeight <= 500 && innerWidth > innerHeight;
-  const maxW = shortLand ? Math.min(innerWidth * 0.56, 460) : narrow ? Math.min(innerWidth - 36, 560) : Math.min(innerWidth - 2 * 230 - 60, 820);
-  const maxH = shortLand ? Math.max(135, innerHeight - 105) : narrow ? Math.min(innerWidth * 0.78, Math.max(160, innerHeight - 255)) : innerHeight - 345;
+  const maxW = shortLand ? Math.min(innerWidth * 0.48, 380) : narrow ? Math.min(innerWidth - 36, 560) : Math.min(innerWidth - 2 * 230 - 60, 820);
+  const maxH = shortLand ? Math.max(120, innerHeight - 88) : narrow ? Math.min(innerWidth * 0.78, Math.max(160, innerHeight - 255)) : innerHeight - 345;
   cs = Math.floor(Math.max(shortLand ? 26 : 30, Math.min(maxW / 6, maxH / 5))); grid.style.setProperty('--cs', cs + 'px'); grid.style.setProperty('--gw', cs * 6 + 'px'); document.documentElement.style.setProperty('--gwh', cs * 3 + 'px'); grid.style.setProperty('--gh', cs * 5 + 'px');
   cells.forEach((col, c) => col.forEach((el, r) => place(el, c, r, false))); }
 addEventListener('resize', sizeGrid);

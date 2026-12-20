@@ -2586,3 +2586,77 @@ body:has(.muay-shell) {
     font-size: 10px;
   }
 }
+
+/* ===== MOBILE AUDIT FOLLOW-UP: restore Muay Thai RTP + COIN on narrow phones, larger header touch targets ===== */
+@media (max-width: 480px) {
+  .topbar .icon-btn {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+    font-size: 12px;
+  }
+  .muay-shell .balance-pill .coin-icon {
+    display: inline-flex;
+    font-size: 7px;
+    padding: 1px 3px;
+  }
+  .muay-shell .topbar { padding: 4px 6px; gap: 4px; }
+  .muay-shell .brand-group, .muay-shell .hud-right { gap: 4px; }
+  .muay-shell .hub-back { padding: 3px 6px; font-size: 9px; }
+}
+@media (max-width: 395px) {
+  .muay-shell .house-edge-pill {
+    display: inline-flex;
+    align-items: center;
+    font-size: 9px;
+    padding: 2px 5px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 352px) {
+  /* 344px foldable: the wide COIN FLIP switcher needs the room, so keep 28px icons there */
+  .topbar .icon-btn {
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    min-height: 28px;
+  }
+}
+
+/* Plinko cockpit-top: 2-row layout on narrow & short landscape so LOW/MEDIUM/HIGH never collide or hide behind rows */
+@media (max-width: 480px), (max-height: 520px) and (orientation: landscape) {
+  .control-panel.game-plinko .cockpit-top {
+    grid-template-columns: 88px minmax(0, 1fr) 74px;
+    grid-template-areas:
+      "risk risk rows"
+      "instant playmode playmode"
+      "quote quote quote";
+    gap: 4px;
+  }
+  .control-panel.game-plinko .plinko-risk {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    min-width: 0;
+  }
+  .control-panel.game-plinko .plinko-risk-btn,
+  .control-panel.game-plinko .plinko-instant {
+    min-height: 32px;
+    font-size: 10px;
+    padding: 4px 4px;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .control-panel.game-plinko .plinko-rows-pill {
+    min-height: 32px;
+    height: 32px;
+    padding: 0 8px;
+  }
+  .control-panel.game-plinko .mode-toggle {
+    min-height: 32px;
+    height: 32px;
+  }
+}

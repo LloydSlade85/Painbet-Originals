@@ -238,7 +238,8 @@ export class PlinkoCanvas {
     const width = this.width || 640
     const height = this.height || 520
     const rows = this.rows
-    const boardW = Math.min(width * 0.62, 560)
+    // Use nearly the full canvas width on narrow boards so every bucket label fits horizontally.
+    const boardW = width < 520 ? Math.max(40, width - 6) : Math.min(width * 0.62, 560)
     const boardH = Math.min(height * 0.78, 520)
     const pegGapX = boardW / (rows + 2)
     const pegGapY = boardH / (rows + 1.6)
@@ -418,10 +419,41 @@ export class PlinkoCanvas {
       }
       ctx.globalAlpha = 1
       ctx.fillStyle = '#f4fbff'
-      ctx.font = `800 ${Math.max(8, Math.min(11, w * 0.38))}px Inter, sans-serif`
+      const cx = x + w / 2
+      const cy = layout.bucketY + layout.bucketH / 2
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
-      ctx.fillText(formatCompact(mult), x + w / 2, layout.bucketY + layout.bucketH / 2)
+      // Always horizontal. Use one shared size for the whole row so labels read evenly,
+      // prefer compact text (41 instead of 41.0), and shrink only as far as needed.
+      const full = formatCompact(mult)
+      const compact = bucketLabel(mult)
+      const availW = Math.max(4, w - 1)
+      const base = Math.max(8, Math.min(11, w * 0.42))
+      const fits = (text: string, size: number) => {
+        ctx.font = `800 ${size}px Inter, sans-serif`
+        return ctx.measureText(text).width <= availW
+      }
+      let label = full
+      let size = base
+      const rowFits = (text: (m: number) => string, sz: number) =>
+        this.multipliers.every((m) => fits(text(m), sz))
+      outer: for (const text of [formatCompact, bucketLabel]) {
+        for (let sz = base; sz >= 6; sz -= 0.5) {
+          if (rowFits(text, sz)) {
+            label = text(mult)
+            size = sz
+            break outer
+          }
+        }
+        label = compact
+        size = 6
+      }
+      ctx.font = `800 ${size}px Inter, sans-serif`
+      ctx.save()
+      roundRect(ctx, x, layout.bucketY, w, layout.bucketH, 5)
+      ctx.clip()
+      ctx.fillText(label, cx, cy)
+      ctx.restore()
     }
 
     for (const ball of this.balls) {
@@ -475,6 +507,12 @@ export class PlinkoCanvas {
       ctx.fillText(label, tx + tw / 2, ty + 11)
     }
   }
+}
+
+/** Compact bucket label: whole numbers from 10 up (41.0 -> 41), otherwise as formatCompact. */
+function bucketLabel(value: number): string {
+  if (value >= 10) return `${Math.round(value)}`
+  return formatCompact(value)
 }
 
 function formatCompact(value: number): string {
