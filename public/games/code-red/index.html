@@ -287,6 +287,8 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
   .topbtns{top:6px;right:8px;gap:6px}
   .topbtns button{width:32px;height:32px;font-size:13px}
   .bar{padding:4px 6px;gap:4px;flex-wrap:wrap;max-width:100%}
+  /* Keep the currency label off the reels: show it beside BALANCE instead of floating over the top-left cell. */
+  .hud .box small > .curchip{position:static;display:inline;z-index:auto;background:none;border:0;border-radius:0;padding:0 0 0 6px;font:700 9px var(--mono);letter-spacing:.14em;color:var(--teal);vertical-align:baseline}
 }
 @media (prefers-reduced-motion:reduce){.cell,.cell.win,.cell.sc,.alarm{animation:none!important}}
 </style>
@@ -777,6 +779,20 @@ $('bVerify').addEventListener('click', async () => { const L = S.last; if (!L) {
   $('pf').innerHTML += '<br>Seed ' + L.seed.slice(0, 24) + '… hash ' + (h === L.hash ? 'matches ✓' : 'MISMATCH') + ' · round replayed: ' + R2.total.toFixed(2) + '× bet ' + (Math.abs(R2.total - L.total) < 1e-9 ? '✓' : 'MISMATCH'); });
 // operator settings
 $('opCur').innerHTML = Object.keys(CUR).map((k) => '<button type="button" data-c="' + k + '"' + (k === S.cur ? ' class="on"' : '') + '>' + k + (CUR[k].sw ? ' · sweeps' : '') + '</button>').join('');
+const curChipLand = window.matchMedia('(max-height:500px) and (orientation:landscape)');
+function placeCurChip() {
+  const chip = $('curchip');
+  const balLabel = document.querySelector('.hud > .box > small');
+  if (curChipLand.matches && balLabel) {
+    if (chip.parentElement !== balLabel) balLabel.appendChild(chip);
+  } else if (chip.parentElement !== document.body) {
+    document.body.insertBefore(chip, document.querySelector('.topbtns'));
+  }
+}
+placeCurChip();
+if (curChipLand.addEventListener) curChipLand.addEventListener('change', placeCurChip);
+else if (curChipLand.addListener) curChipLand.addListener(placeCurChip);
+window.addEventListener('resize', placeCurChip);
 $('opCur').addEventListener('click', (e) => { const b = e.target.closest('button[data-c]'); if (!b || S.busy) return; S.cur = b.dataset.c; [...$('opCur').children].forEach((x) => x.classList.toggle('on', x === b)); hud(0); });
 $('opBuy').addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (!b) return; S.buyOn = b.dataset.v === '1'; [...$('opBuy').children].forEach((x) => x.classList.toggle('on', x === b)); hud(); });
 $('bOp').addEventListener('click', () => $('ovOp').classList.add('on')); $('bOpOk').addEventListener('click', () => $('ovOp').classList.remove('on'));
