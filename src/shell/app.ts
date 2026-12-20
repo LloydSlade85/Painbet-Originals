@@ -364,6 +364,7 @@ export async function bootApp(root: HTMLElement): Promise<void> {
   const bindArenas = () => {
     unsubArena()
     unsubArena = arenasForGame(gameId).subscribe(() => refreshArenaSettings())
+    refreshArenaSettings()
   }
 
   const historyLabel = (result: RoundResult) => {
