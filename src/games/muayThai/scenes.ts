@@ -5,7 +5,14 @@ export const MUAY_SCENE_CACHE = '20261219mt2'
 export const MUAY_CLINCH_CACHE = '20261219mt3'
 export const MUAY_STARDOWN_CACHE = '20261220mt4'
 
-export type MuaySceneId = 'staredown' | 'fight' | 'clinch' | 'ko-blow' | 'stretcher'
+export type MuaySceneId =
+  | 'staredown'
+  | 'fight'
+  | 'clinch'
+  | 'ko-blow'
+  | 'stretcher'
+  | 'ko-blow-reverse'
+  | 'stretcher-reverse'
 
 export interface MuayScene {
   id: MuaySceneId
@@ -18,6 +25,23 @@ function cached(path: string, version: string | null): string {
   const url = publicUrl(path)
   return version ? `${url}?v=${version}` : url
 }
+
+/**
+ * Reverse ending (red fighter wins: red lands the KO, green is carried off on the stretcher).
+ * Never mirror the existing clips: mirroring reverses the PAIN.BET lettering.
+ */
+export const MUAY_REVERSE_ENDING_READY = true
+
+export const MUAY_REVERSE_SCENES = {
+  'ko-blow-reverse': {
+    video: 'muay-thai/muay-thai-ko-blow-reverse.mp4',
+    poster: 'muay-thai/muay-thai-ko-blow-reverse.jpg',
+  },
+  'stretcher-reverse': {
+    video: 'muay-thai/ko-stretcher-reverse.mp4',
+    poster: 'muay-thai/ko-stretcher-reverse.webp',
+  },
+} as const
 
 export const MUAY_SCENES: Record<MuaySceneId, MuayScene> = {
   staredown: {
@@ -50,42 +74,42 @@ export const MUAY_SCENES: Record<MuaySceneId, MuayScene> = {
     poster: publicUrl('muay-thai/ko-poster.webp'),
     loop: false,
   },
+  'ko-blow-reverse': {
+    id: 'ko-blow-reverse',
+    video: publicUrl(MUAY_REVERSE_SCENES['ko-blow-reverse'].video),
+    poster: publicUrl(MUAY_REVERSE_SCENES['ko-blow-reverse'].poster),
+    loop: false,
+  },
+  'stretcher-reverse': {
+    id: 'stretcher-reverse',
+    video: publicUrl(MUAY_REVERSE_SCENES['stretcher-reverse'].video),
+    poster: publicUrl(MUAY_REVERSE_SCENES['stretcher-reverse'].poster),
+    loop: false,
+  },
 }
 
-export const MUAY_SCENE_ORDER: MuaySceneId[] = ['staredown', 'fight', 'clinch', 'ko-blow', 'stretcher']
+export const MUAY_SCENE_ORDER: MuaySceneId[] = [
+  'staredown',
+  'fight',
+  'clinch',
+  'ko-blow',
+  'stretcher',
+  'ko-blow-reverse',
+  'stretcher-reverse',
+]
 
 export function fightSceneFor(multiplier: number): 'fight' | 'clinch' {
   return multiplier >= 3 ? 'clinch' : 'fight'
 }
 
-/**
- * Reverse ending (red fighter wins: red lands the KO, green is carried off on the stretcher).
- * Approved stills exist, but the animated reverse clips have not been generated yet, so this stays false
- * and a red win keeps playing the existing knockout and stretcher clips. The on-screen winner banner
- * states who won. Never mirror the existing clips: mirroring reverses the PAIN.BET lettering.
- * Flip to true only once muay-thai/muay-thai-ko-blow-reverse.mp4 and muay-thai/ko-stretcher-reverse.mp4 exist.
- */
-export const MUAY_REVERSE_ENDING_READY = false
-
-export const MUAY_REVERSE_SCENES = {
-  'ko-blow-reverse': {
-    video: 'muay-thai/muay-thai-ko-blow-reverse.mp4',
-    poster: 'muay-thai/muay-thai-ko-blow-reverse.jpg',
-  },
-  'stretcher-reverse': {
-    video: 'muay-thai/ko-stretcher-reverse.mp4',
-    poster: 'muay-thai/ko-stretcher-reverse.webp',
-  },
-} as const
-
 export type MuayEndingSceneId = 'ko-blow' | 'stretcher' | 'ko-blow-reverse' | 'stretcher-reverse'
 
-/** Knockout clip for the committed winner. Red wins → reverse KO once the reverse clips exist. */
+/** Knockout clip for the committed winner. Red wins → reverse KO; green wins → original KO. */
 export function koSceneFor(winner: MuayFighter | null, reverseReady = MUAY_REVERSE_ENDING_READY): MuayEndingSceneId {
   return winner === 'red' && reverseReady ? 'ko-blow-reverse' : 'ko-blow'
 }
 
-/** Stretcher clip for the committed winner. Red wins → reverse stretcher once the reverse clips exist. */
+/** Stretcher clip for the committed winner. Red wins → reverse stretcher; green wins → original stretcher. */
 export function stretcherSceneFor(
   winner: MuayFighter | null,
   reverseReady = MUAY_REVERSE_ENDING_READY,

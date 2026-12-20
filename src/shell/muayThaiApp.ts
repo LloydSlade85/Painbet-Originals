@@ -316,17 +316,15 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
       }
     }
   }
-  const cutToScene = (id: MuaySceneId | 'ko-blow-reverse' | 'stretcher-reverse', restart = true) => {
-    // Reverse ending ids fall back to the existing clips until the reverse animations exist.
-    const videoId: MuaySceneId = id === 'ko-blow-reverse' ? 'ko-blow' : id === 'stretcher-reverse' ? 'stretcher' : id
-    const incoming = videos[videoId]
-    activeScene = videoId
-    $('muay-poster').setAttribute('src', MUAY_SCENES[videoId].poster)
+  const cutToScene = (id: MuaySceneId, restart = true) => {
+    const incoming = videos[id]
+    activeScene = id
+    $('muay-poster').setAttribute('src', MUAY_SCENES[id].poster)
     if (restart) incoming.currentTime = 0
     incoming.classList.add('is-on')
     if (!reduced) void incoming.play().catch(() => undefined)
     for (const sceneId of MUAY_SCENE_ORDER) {
-      if (sceneId === videoId) continue
+      if (sceneId === id) continue
       const outgoing = videos[sceneId]
       outgoing.classList.remove('is-on')
       outgoing.pause()
@@ -384,7 +382,7 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
   }
 
   const playStretcher = () => {
-    if (engine.phase !== 'crashed' || activeScene === 'stretcher') return
+    if (engine.phase !== 'crashed' || activeScene === 'stretcher' || activeScene === 'stretcher-reverse') return
     cutToScene(stretcherSceneFor(engine.winner), true)
     $('muay-sub').textContent = 'DOCTOR ON RING'
   }

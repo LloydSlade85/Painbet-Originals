@@ -10,7 +10,7 @@ import {
 } from '../src/games/muayThai/math.ts'
 import { MuayThaiEngine } from '../src/games/muayThai/state.ts'
 import { WinnerBet, drawRoundOutcome, fairnessLocked } from '../src/games/muayThai/winner.ts'
-import { MUAY_REVERSE_ENDING_READY, koSceneFor, stretcherSceneFor } from '../src/games/muayThai/scenes.ts'
+import { MUAY_REVERSE_ENDING_READY, MUAY_REVERSE_SCENES, MUAY_SCENES, MUAY_SCENE_ORDER, koSceneFor, stretcherSceneFor } from '../src/games/muayThai/scenes.ts'
 import { generateFloats, hmacFloat } from '../src/rgs/provablyFair.ts'
 import { RTP_PRESETS, type RtpPreset } from '../src/rgs/types.ts'
 import muayThaiAppSrc from '../src/shell/muayThaiApp.ts?raw'
@@ -221,21 +221,42 @@ describe('muay thai winner bet settlement and locking', () => {
   })
 })
 
+const reverseMediaUrls = import.meta.glob('../public/muay-thai/*reverse*.{mp4,jpg,webp}', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+}) as Record<string, string>
+
 describe('muay thai ending scene selection', () => {
-  it('keeps the existing clips for both winners until the reverse animations exist', () => {
-    expect(MUAY_REVERSE_ENDING_READY).toBe(false)
+  it('routes a red win to the reverse knockout and stretcher and keeps original clips for green wins', () => {
+    expect(MUAY_REVERSE_ENDING_READY).toBe(true)
+    expect(koSceneFor('red')).toBe('ko-blow-reverse')
+    expect(stretcherSceneFor('red')).toBe('stretcher-reverse')
     expect(koSceneFor('green')).toBe('ko-blow')
-    expect(koSceneFor('red')).toBe('ko-blow')
     expect(stretcherSceneFor('green')).toBe('stretcher')
-    expect(stretcherSceneFor('red')).toBe('stretcher')
     expect(koSceneFor(null)).toBe('ko-blow')
+    expect(stretcherSceneFor(null)).toBe('stretcher')
   })
 
-  it('routes a red win to the reverse knockout and stretcher once they exist', () => {
-    expect(koSceneFor('red', true)).toBe('ko-blow-reverse')
-    expect(stretcherSceneFor('red', true)).toBe('stretcher-reverse')
-    expect(koSceneFor('green', true)).toBe('ko-blow')
-    expect(stretcherSceneFor('green', true)).toBe('stretcher')
+  it('includes both reverse scenes in MUAY_SCENES and MUAY_SCENE_ORDER and ships the reverse media files', () => {
+    expect(MUAY_SCENE_ORDER).toContain('ko-blow-reverse')
+    expect(MUAY_SCENE_ORDER).toContain('stretcher-reverse')
+    expect(MUAY_SCENES['ko-blow-reverse'].video).toContain('muay-thai-ko-blow-reverse.mp4')
+    expect(MUAY_SCENES['ko-blow-reverse'].poster).toContain('muay-thai-ko-blow-reverse.jpg')
+    expect(MUAY_SCENES['ko-blow-reverse'].loop).toBe(false)
+    expect(MUAY_SCENES['stretcher-reverse'].video).toContain('ko-stretcher-reverse.mp4')
+    expect(MUAY_SCENES['stretcher-reverse'].poster).toContain('ko-stretcher-reverse.webp')
+    expect(MUAY_SCENES['stretcher-reverse'].loop).toBe(false)
+    for (const scene of Object.values(MUAY_REVERSE_SCENES)) {
+      expect(reverseMediaUrls[`../public/${scene.video}`]).toBeTruthy()
+      expect(reverseMediaUrls[`../public/${scene.poster}`]).toBeTruthy()
+    }
+  })
+
+  it('does not substitute the old clips for reverse ids and handles reverse stretcher without restarting', () => {
+    expect(muayThaiAppSrc).not.toContain("id === 'ko-blow-reverse' ? 'ko-blow'")
+    expect(muayThaiAppSrc).not.toContain("id === 'stretcher-reverse' ? 'stretcher'")
+    expect(muayThaiAppSrc).toContain("activeScene === 'stretcher-reverse'")
   })
 
   it('never mirrors the existing clips', () => {
