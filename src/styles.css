@@ -2660,3 +2660,348 @@ body:has(.muay-shell) {
     height: 32px;
   }
 }
+
+/* ===== R8 MOBILE AUDIT FIXES: Muay Thai landscape + topbar overlaps + touch targets ===== */
+
+/* 1. Hide duplicate brand logo on narrow portrait phones up to 460px (fixes pixel412 Coin Flip & se375/fold344/and360 Muay Thai topbar overlap; ← HUB stays visible) */
+@media (max-width: 460px) {
+  .app-shell:not(.lobby-shell) .brand-home {
+    display: none !important;
+  }
+  .topbar {
+    justify-content: space-between;
+    padding: 4px 6px;
+    gap: 4px;
+  }
+  .brand-group {
+    gap: 4px;
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .hud-right {
+    gap: 3px;
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+  .muay-shell .house-edge-pill {
+    display: inline-flex !important;
+    align-items: center;
+    font-size: 9px;
+    padding: 2px 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .muay-shell .balance-pill {
+    padding: 3px 6px;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+  .muay-shell .balance-pill .coin-icon {
+    display: inline-flex;
+    font-size: 7px;
+    padding: 1px 3px;
+  }
+  .muay-shell #balance-value {
+    font-size: 10.5px;
+  }
+  .muay-shell .hub-back {
+    padding: 4px 7px;
+    font-size: 9.5px;
+  }
+}
+
+@media (max-width: 360px) {
+  .muay-shell .topbar {
+    padding: 4px 4px;
+    gap: 3px;
+  }
+  .muay-shell .hud-right {
+    gap: 2px;
+  }
+  .muay-shell .house-edge-pill {
+    font-size: 8.5px;
+    padding: 2px 4px;
+  }
+  .muay-shell .balance-pill {
+    padding: 3px 5px;
+  }
+  .muay-shell #balance-value {
+    font-size: 10px;
+  }
+}
+
+/* 2. Touch target sizing (36px+ where viewport has room) */
+.muay-start,
+#btn-start-fight.muay-start {
+  min-height: 36px;
+  padding: 6px 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.plinko-rows-pill,
+.plinko-rows-pill.target-pill {
+  min-height: 36px;
+  height: 36px;
+}
+.plinko-rows-pill select,
+#plinko-rows {
+  min-height: 36px;
+  height: 100%;
+}
+.topbar .icon-btn {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  font-size: 13px;
+}
+.topbar .hub-back,
+.topbar .switcher-pill,
+.topbar .balance-pill {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+}
+.btn-preset,
+.btn-mini {
+  min-height: 36px;
+}
+
+@media (max-width: 480px) {
+  .topbar {
+    flex: 0 0 48px;
+    height: 48px;
+    min-height: 48px;
+    max-height: 48px;
+  }
+  .topbar .icon-btn {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    font-size: 13px;
+  }
+  .topbar .hub-back,
+  .topbar .switcher-pill,
+  .topbar .balance-pill {
+    min-height: 34px;
+  }
+  .control-panel.game-plinko .plinko-rows-pill,
+  .control-panel.game-plinko #plinko-rows {
+    min-height: 36px;
+    height: 36px;
+  }
+  .btn-preset,
+  .btn-mini {
+    min-height: 36px;
+    height: 36px;
+  }
+}
+
+@media (max-width: 360px) {
+  /* 344px–360px narrow cover screens: 32px icons keep all 4 icons + balance + switcher/RTP comfortably separated */
+  .topbar .icon-btn {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+    font-size: 12px;
+  }
+}
+
+/* Short portrait (<= 620px tall, e.g. 375x600): keep presets/inputs compact so stage stays generous */
+@media (max-width: 480px) and (max-height: 620px) {
+  .btn-preset,
+  .btn-mini {
+    min-height: 30px;
+    height: 30px;
+  }
+  .topbar {
+    flex: 0 0 44px;
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+  }
+  .topbar .icon-btn {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+  }
+}
+
+/* Short landscape (<= 520px tall): keep header icons 32px and presets 30px to avoid vertical clipping */
+@media (max-height: 520px) and (orientation: landscape) {
+  .app-shell:has(.game-cabinet) .topbar,
+  .app-shell:has(.coin-stage) .topbar,
+  .muay-shell .topbar {
+    flex: 0 0 42px;
+    height: 42px;
+    min-height: 42px;
+    max-height: 42px;
+  }
+  .topbar .icon-btn {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+    font-size: 12px;
+  }
+  .topbar .hub-back,
+  .topbar .switcher-pill,
+  .topbar .balance-pill {
+    min-height: 32px;
+  }
+  .app-shell:has(.game-cabinet) .btn-preset,
+  .app-shell:has(.game-cabinet) .btn-mini,
+  .app-shell:has(.coin-stage) .btn-preset,
+  .app-shell:has(.coin-stage) .btn-mini {
+    min-height: 30px;
+    height: 30px;
+  }
+  .control-panel.game-plinko .plinko-rows-pill,
+  .control-panel.game-plinko #plinko-rows {
+    min-height: 34px;
+    height: 34px;
+  }
+}
+
+/* 3. Muay Thai phone landscape (<= 520px tall): side-by-side layout so fight arena fills the left stage without dark sidebars */
+@media (max-height: 520px) and (orientation: landscape) {
+  .muay-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(248px, 1fr);
+    grid-template-rows: 42px auto minmax(0, 1fr);
+    grid-template-areas:
+      "top top"
+      "toolbar bets"
+      "stage bets";
+    gap: 5px 8px;
+    padding: 4px 6px;
+    height: 100dvh;
+    min-height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+  }
+  .muay-shell .topbar {
+    grid-area: top;
+    width: 100%;
+    padding: 4px 8px;
+  }
+  .muay-shell .muay-toolbar {
+    grid-area: toolbar;
+    min-height: 36px;
+    gap: 6px;
+    align-items: center;
+  }
+  .muay-shell .muay-start,
+  .muay-shell #btn-start-fight.muay-start {
+    min-height: 34px;
+    padding: 4px 10px;
+    font-size: 10.5px;
+  }
+  .muay-shell .muay-stage {
+    grid-area: stage;
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    aspect-ratio: auto;
+    margin: 0;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .muay-shell .muay-poster,
+  .muay-shell .muay-video {
+    object-fit: cover;
+    object-position: center 38%;
+  }
+  .muay-shell .muay-overlay {
+    padding: 6px 10px 10px;
+  }
+  .muay-shell .muay-mult {
+    font-size: clamp(26px, 5vw, 38px);
+  }
+  .muay-shell .muay-bets {
+    grid-area: bets;
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 5px;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+  }
+  .muay-shell .muay-bet {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 3px;
+    padding: 5px 8px;
+    border-radius: 10px;
+    min-height: 0;
+  }
+  .muay-shell .muay-bet-head {
+    font-size: 10.5px;
+    gap: 4px;
+  }
+  .muay-shell .muay-bet-head input {
+    width: 60px;
+    padding: 2px 5px;
+    font-size: 10.5px;
+  }
+  .muay-shell .muay-bet .input-box {
+    height: 28px;
+    min-height: 28px;
+    padding: 0 8px;
+  }
+  .muay-shell .muay-bet .preset-row {
+    gap: 3px;
+    margin-top: 0;
+  }
+  .muay-shell .muay-bet .btn-preset,
+  .muay-shell .muay-bet .btn-mini {
+    min-height: 28px;
+    height: 28px;
+    font-size: 10px;
+    padding: 0 3px;
+  }
+  .muay-shell .muay-action {
+    height: 34px;
+    min-height: 34px;
+    font-size: 13px;
+  }
+  .muay-shell .status-line {
+    display: none;
+  }
+}
+
+/* 344px–360px foldable cover screen: keep COIN FLIP switcher + balance + 4 icons completely separated */
+@media (max-width: 360px) {
+  .app-shell:not(.muay-shell):not(.lobby-shell) .topbar {
+    padding: 4px 4px;
+    gap: 3px;
+  }
+  .app-shell:not(.muay-shell):not(.lobby-shell) .topbar .icon-btn {
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    min-height: 28px;
+    font-size: 11px;
+  }
+  .app-shell:not(.muay-shell):not(.lobby-shell) .topbar .hub-back {
+    padding: 3px 5px;
+    font-size: 9px;
+  }
+  .app-shell:not(.muay-shell):not(.lobby-shell) .topbar .switcher-pill {
+    padding: 3px 5px;
+    font-size: 9px;
+  }
+  .app-shell:not(.muay-shell):not(.lobby-shell) .topbar .balance-pill {
+    padding: 3px 5px;
+  }
+  .app-shell:not(.muay-shell):not(.lobby-shell) #balance-value {
+    font-size: 10.5px;
+  }
+}
