@@ -27,6 +27,8 @@ export interface GameInstance {
   play: (request: GamePlayRequest) => Promise<RoundResult>
   refreshQuote: () => void
   destroy: () => void
+  streakActive?: () => boolean
+  cashOut?: () => Promise<void>
 }
 
 export interface GamePlugin {

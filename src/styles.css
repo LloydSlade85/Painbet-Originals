@@ -282,7 +282,18 @@ button, input, select { font: inherit; color: inherit; }
   gap: 8px;
   align-items: stretch;
 }
-#game-controls, .dice-controls, .limbo-controls, .plinko-controls { display: contents; }
+#game-controls, .dice-controls, .limbo-controls, .plinko-controls, .coin-controls { display: contents; }
+.control-panel.game-coin .cockpit-top {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "coin playmode"
+    "quote quote"
+    "cash cash";
+}
+.coin-controls .section-head,
+.coin-picks { grid-area: coin; }
+.coin-quote { grid-area: quote; }
+.coin-cash { grid-area: cash; }
 .control-panel.game-limbo .cockpit-top {
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
@@ -1484,6 +1495,20 @@ body.fs-fallback .app-shell {
     grid-template-columns: minmax(0, 1.3fr) 64px 64px 92px;
     gap: 4px;
   }
+  .control-panel.game-coin .cockpit-top {
+    grid-template-columns: minmax(0, 1fr) 92px;
+    grid-template-areas:
+      "coin playmode"
+      "quote quote"
+      "cash cash";
+  }
+  .stage:has(.coin-stage) {
+    min-height: 280px;
+    height: 280px;
+  }
+  .coin-3d { width: 112px; height: 112px; }
+  .coin-face span { font-size: 16px; }
+  .coin-quote { font-size: 9px; }
   .plinko-risk-btn, .plinko-instant { min-height: 32px; font-size: 9px; padding: 4px 2px; }
   .plinko-recent { padding: 4px 8px 2px; }
   .arena-switcher { top: 6px; right: 6px; }
@@ -1980,6 +2005,134 @@ body:has(.muay-shell) {
   .muay-action { height: 38px; }
   .muay-shell .status-line { display: none; }
 }
+.stage:has(.coin-stage) {
+  min-height: min(62vh, 640px);
+  height: min(62vh, 640px);
+}
+.coin-stage {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  min-height: 100%;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #070b10;
+}
+.coin-arena {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.coin-hud {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 16px;
+  text-shadow: 0 2px 10px #000;
+}
+.coin-streak {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #f0d78c;
+}
+.coin-mult {
+  font-family: var(--mono);
+  font-size: clamp(28px, 4vw, 44px);
+  font-weight: 800;
+}
+.coin-callout {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.coin-scene {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  perspective: 900px;
+  z-index: 1;
+}
+.coin-3d {
+  position: relative;
+  width: min(168px, 38vw);
+  height: min(168px, 38vw);
+  transform-style: preserve-3d;
+}
+.coin-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  backface-visibility: hidden;
+  border: 6px solid #f0d78c;
+  box-shadow: inset 0 0 0 8px rgba(80, 48, 8, 0.35), 0 16px 30px rgba(0, 0, 0, 0.45);
+}
+.coin-face span {
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+.coin-face em {
+  margin-top: 4px;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+}
+.coin-face.heads {
+  background: radial-gradient(circle at 35% 30%, #ffe9a8, #d4a017 58%, #8a6410);
+  color: #3a2706;
+}
+.coin-face.tails {
+  background: radial-gradient(circle at 35% 30%, #d7e6f2, #7f93a8 58%, #3d4c5c);
+  color: #10202c;
+  transform: rotateY(180deg);
+}
+.coin-picks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.coin-pick {
+  min-height: 40px;
+  white-space: nowrap;
+  font-weight: 800;
+}
+.coin-pick.active {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+.coin-quote {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 10px;
+  color: var(--muted);
+}
+.coin-quote span { white-space: nowrap; }
+.coin-quote b { display: block; color: var(--text); font-family: var(--mono); }
+.switcher-pill, .switcher-label, .brand-game { white-space: nowrap; }
+.coin-cash {
+  width: 100%;
+  margin-top: 8px;
+  height: 42px;
+  font-weight: 800;
+  background: linear-gradient(180deg, #7dffc4, #22c57a);
+  color: #04140c;
+}
+.game-coin .coin-cash.hidden { display: none; }
+
 @media (max-width: 640px) {
   html:has(.muay-shell),
   body:has(.muay-shell) {

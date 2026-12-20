@@ -7,6 +7,7 @@ import {
   payoutForBucket,
   quotePlinko,
 } from '../games/plinko/math.ts'
+import { clampCoinSide, coinFromFloat, streakMultiplier } from '../games/coinFlip/math.ts'
 import type { RgsAdapter, LiveRoundListener } from './adapter.ts'
 import {
   generateFloats,
@@ -168,6 +169,31 @@ export class DemoRgsAdapter implements RgsAdapter {
     session.balance = money(session.balance - request.bet)
     session.fairness.nonce += 1
 
+    if (request.gameId === 'coin-flip') {
+      const round: MultiStepRound = {
+        roundId: `cf-${nonce}-${randomHex(4)}`,
+        gameId: 'coin-flip',
+        bet: request.bet,
+        step: 0,
+        status: 'active',
+        multiplier: 1,
+        payout: 0,
+        cashOutLocked: true,
+        publicState: { pick: clampCoinSide(request.params.pick), results: [] },
+        balance: session.balance,
+        nonce,
+      }
+      this.multi.set(round.roundId, {
+        round,
+        serverSeed: this.serverSeed,
+        clientSeed: session.fairness.clientSeed,
+        nonce,
+        mines: [],
+      })
+      this.multiIdempotency.set(request.idempotencyKey, round)
+      return { ...round, publicState: { ...round.publicState } }
+    }
+
     const mineCount = Math.max(1, Math.min(24, Number(request.params.mines ?? 3)))
     const floats = await generateFloats({
       serverSeed: this.serverSeed,
@@ -215,6 +241,32 @@ export class DemoRgsAdapter implements RgsAdapter {
     const active = this.multi.get(request.roundId)
     if (!active || active.round.status !== 'active') {
       throw new RgsError('ROUND_INACTIVE', 'No active multi-step round.')
+    }
+
+    if (active.round.gameId === 'coin-flip') {
+      const pick = clampCoinSide(request.action.pick)
+      const float = await hmacFloat(active.serverSeed, active.clientSeed, active.nonce, active.round.step)
+      const result = coinFromFloat(float)
+      const results = Array.isArray(active.round.publicState.results)
+        ? [...(active.round.publicState.results as string[])]
+        : []
+      results.push(result)
+      active.round.step += 1
+      active.round.publicState = { pick, results, result, float }
+      if (result !== pick) {
+        active.round.status = 'lost'
+        active.round.multiplier = 0
+        active.round.payout = 0
+        active.round.cashOutLocked = true
+      } else {
+        active.round.cashOutLocked = false
+        active.round.multiplier = streakMultiplier(active.round.step, session.rtp)
+        active.round.payout = money(active.round.bet * active.round.multiplier)
+      }
+      active.round.balance = session.balance
+      const snapshot = { ...active.round, publicState: { ...active.round.publicState } }
+      this.multiIdempotency.set(request.idempotencyKey, snapshot)
+      return snapshot
     }
 
     const tile = Number(request.action.tile ?? active.round.step)
@@ -388,6 +440,15 @@ export class DemoRgsAdapter implements RgsAdapter {
           multiplier: quote.multiplier,
           win,
         },
+      }
+    }
+    if (request.gameId === 'coin-flip') {
+      const result = coinFromFloat(floats[0] ?? 0)
+      return {
+        gameId: 'coin-flip',
+        nonce: request.nonce,
+        floats: floats.slice(0, 1),
+        outcome: { result, float: floats[0] ?? 0 },
       }
     }
     if (request.gameId === 'plinko') {

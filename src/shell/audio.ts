@@ -16,6 +16,12 @@ export class SfxEngine {
     this.tone(880, 0.04, 'square', 0.04)
   }
 
+  coinClink(): void {
+    this.tone(1860, 0.05, 'triangle', 0.05)
+    this.tone(2480, 0.08, 'sine', 0.04, 0.02)
+    this.tone(920, 0.06, 'square', 0.025, 0.01)
+  }
+
   peg(row: number, rows: number): void {
     const t = rows <= 1 ? 0 : row / (rows - 1)
     this.tone(520 + t * 420, 0.035, 'triangle', 0.035)

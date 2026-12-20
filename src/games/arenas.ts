@@ -42,7 +42,24 @@ export interface GameArenaStore {
   subscribe: (listener: (arena: StageArena) => void) => () => void
 }
 
+const COIN_ARENA: StageArena = {
+  id: 'coin-hall',
+  title: 'Coin Hall',
+  short: 'HALL',
+  asset: 'arenas/coin-flip-arena.png',
+  imageSrc: 'arenas/coin-flip-arena.png',
+  enabled: true,
+}
+
 export function arenasForGame(gameId: GameId): GameArenaStore {
+  if (gameId === 'coin-flip') {
+    return {
+      list: [COIN_ARENA],
+      getActive: () => COIN_ARENA,
+      setActive: () => COIN_ARENA,
+      subscribe: () => () => undefined,
+    }
+  }
   if (gameId === 'limbo') {
     return {
       list: LIMBO_ARENAS,

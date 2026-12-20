@@ -9,6 +9,7 @@ export const GAME_IDS = [
   'mines',
   'hilo',
   'coinflip',
+  'coin-flip',
   'keno',
   'baccarat',
   'crash',

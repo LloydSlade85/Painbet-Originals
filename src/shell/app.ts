@@ -369,6 +369,7 @@ export async function bootApp(root: HTMLElement): Promise<void> {
   const historyLabel = (result: RoundResult) => {
     if (result.gameId === 'limbo') return formatLimboMult(Number(result.outcome.result ?? 1))
     if (result.gameId === 'plinko') return formatPlinkoMult(Number(result.outcome.multiplier ?? result.multiplier))
+    if (result.gameId === 'coin-flip') return String(result.outcome.side ?? result.outcome.result ?? 'flip').toUpperCase()
     return formatRoll(Number(result.outcome.roll ?? 0))
   }
 
@@ -376,6 +377,7 @@ export async function bootApp(root: HTMLElement): Promise<void> {
     $('vf-dice-fields').classList.toggle('hidden', gameId !== 'dice')
     $('vf-limbo-fields').classList.toggle('hidden', gameId !== 'limbo')
     $('vf-plinko-fields').classList.toggle('hidden', gameId !== 'plinko')
+    $('control-panel').classList.toggle('game-coin', gameId === 'coin-flip')
   }
 
   const setBet = (value: number) => {
@@ -495,7 +497,7 @@ export async function bootApp(root: HTMLElement): Promise<void> {
   const playOnce = async (): Promise<RoundResult | null> => {
     if (!game) return null
     celebration.skip()
-    if (session.balance < bet) {
+    if (!game.streakActive?.() && session.balance < bet) {
       statusLine.textContent = 'Not enough COIN — tap the balance pill to refill.'
       return null
     }
@@ -577,6 +579,7 @@ export async function bootApp(root: HTMLElement): Promise<void> {
     while (!autoStop && (autoInfinite || placed < startCount)) {
       const result = await playOnce()
       if (!result) break
+      if (gameId === 'coin-flip' && game?.streakActive?.()) await game.cashOut?.()
       placed += 1
       if (!autoInfinite) autoRemaining = Math.max(0, startCount - placed)
       paintPlayButton()
@@ -750,6 +753,10 @@ export async function bootApp(root: HTMLElement): Promise<void> {
     }
     if (gameId === 'plinko') {
       $('vf-result').textContent = `Verified bucket ${Number(verified.outcome.bucket)} · ${formatPlinkoMult(Number(verified.outcome.multiplier))} · ${verified.outcome.win ? 'WIN' : 'LOSS'}`
+      return
+    }
+    if (gameId === 'coin-flip') {
+      $('vf-result').textContent = `Verified flip ${String(verified.outcome.result).toUpperCase()} · float ${Number(verified.outcome.float).toFixed(6)}`
       return
     }
     const roll = Number(verified.outcome.roll)

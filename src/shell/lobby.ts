@@ -69,13 +69,19 @@ const LIVE_CARDS: LiveCard[] = [
     badge: 'ORIGINAL',
     punch: true,
   },
+  {
+    id: 'coin-flip',
+    title: 'Coin Flip',
+    kicker: 'ORIGINAL · LIVE',
+    subtitle: 'Call heads or tails. Cash out the streak.',
+    badge: 'ORIGINAL',
+  },
 ]
 
 const SOON_CARDS: SoonCard[] = [
   { title: 'Wheel', badge: 'NEXT UP', note: 'Pick a slice. Let it spin.' },
   { title: 'Mines', badge: 'COMING SOON', note: 'Clear the board. Cash out alive.' },
   { title: 'HiLo', badge: 'COMING SOON', note: 'Call the next card.' },
-  { title: 'Coin Flip', badge: 'COMING SOON', note: 'Heads or tails. Double or nothing.' },
   { title: 'Keno', badge: 'COMING SOON', note: 'Mark the board. Hit the draw.' },
   { title: 'Baccarat', badge: 'COMING SOON', note: 'Player, banker, or tie.' },
   { title: 'Crash', badge: 'COMING SOON', note: 'Ride the curve. Jump before it snaps.' },
@@ -128,7 +134,7 @@ export function bootLobby(root: HTMLElement): void {
             <h1>ORIGINALS</h1>
           </div>
         </div>
-        <div class="lobby-count" id="lobby-count">7 LIVE · 7 COMING SOON</div>
+        <div class="lobby-count" id="lobby-count">8 LIVE · 6 COMING SOON</div>
       </header>
 
       <section class="lobby-section">

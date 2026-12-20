@@ -108,6 +108,22 @@ export function howToPlayGuide(gameId: GameId, rtp: RtpPreset): HowToPlayGuide {
     }
   }
 
+  if (gameId === 'coin-flip') {
+    return {
+      gameId,
+      title: 'How to Play Coin Flip',
+      steps: [
+        { n: 1, title: 'Pick a side', body: 'Choose HEADS or TAILS before the flip.' },
+        { n: 2, title: 'Flip the coin', body: 'Tap FLIP COIN. A correct call doubles the streak and raises the multiplier.' },
+        { n: 3, title: 'Cash out or continue', body: 'Cash out after any win, or flip again. A wrong call loses the stake.' },
+      ],
+      rtpLabel,
+      houseEdgeLabel,
+      fairness:
+        'Each flip is HMAC-SHA256(serverSeed, clientSeed:nonce:cursor). Heads if the float is under 0.5, otherwise Tails. Streak multiplier = RTP × 2^wins.',
+    }
+  }
+
   if (gameId === 'dice') {
     return {
       gameId,

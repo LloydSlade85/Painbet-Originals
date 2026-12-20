@@ -18,6 +18,7 @@ export const ORIGINALS: GameMeta[] = [
   { id: 'mines', title: 'Mines', short: 'MINES', kind: 'multistep', status: 'planned', stageAsset: publicUrl('assets/stages/mines-stage.webp') },
   { id: 'hilo', title: 'HiLo', short: 'HILO', kind: 'multistep', status: 'planned', stageAsset: publicUrl('assets/stages/hilo-stage.webp') },
   { id: 'coinflip', title: 'Coin Flip', short: 'FLIP', kind: 'multistep', status: 'planned', stageAsset: publicUrl('assets/stages/coinflip-stage.webp') },
+  { id: 'coin-flip', title: 'Coin Flip', short: 'COIN FLIP', kind: 'multistep', status: 'live', stageAsset: publicUrl('arenas/coin-flip-arena.png') },
   { id: 'keno', title: 'Keno', short: 'KENO', kind: 'single', status: 'planned', stageAsset: publicUrl('assets/stages/keno-stage.webp') },
   { id: 'baccarat', title: 'Baccarat', short: 'BACC', kind: 'single', status: 'planned', stageAsset: publicUrl('assets/stages/baccarat-stage.webp') },
   { id: 'crash', title: 'Crash', short: 'CRASH', kind: 'live', status: 'planned', stageAsset: publicUrl('assets/stages/crash-stage.webp') },

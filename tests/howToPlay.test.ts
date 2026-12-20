@@ -59,4 +59,11 @@ describe('how to play guide', () => {
     expect(guide.steps[1]?.body).toMatch(/Cash out/)
     expect(guide.fairness).toMatch(/HMAC-SHA256/)
   })
+
+  it('returns a 3-step Coin Flip guide', () => {
+    const guide = howToPlayGuide('coin-flip', 99)
+    expect(guide.title).toBe('How to Play Coin Flip')
+    expect(guide.steps).toHaveLength(3)
+    expect(guide.steps[2]?.body).toMatch(/Cash out/)
+  })
 })
