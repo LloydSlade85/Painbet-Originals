@@ -109,18 +109,18 @@ export class MuayThaiEngine {
     }
     const next = multiplierAt(now - this.runStartedAt)
     const crashAt = this.crashPoint ?? 1
-    if (next >= crashAt) {
-      this.multiplier = crashAt
-      this.crash(now)
-      return { crashed: true, autoCashed }
-    }
-    this.multiplier = next
     for (const slot of this.slots) {
       if (slot.status === 'live' && slot.autoCashOut && next >= slot.autoCashOut && slot.autoCashOut < crashAt) {
         this.cashOut(slot.id, slot.autoCashOut)
         autoCashed.push(slot.id)
       }
     }
+    if (next >= crashAt) {
+      this.multiplier = crashAt
+      this.crash(now)
+      return { crashed: true, autoCashed }
+    }
+    this.multiplier = next
     return { crashed: false, autoCashed }
   }
 

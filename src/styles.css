@@ -2321,3 +2321,268 @@ body:has(.muay-shell) {
   .app-shell:has(.coin-stage) .preset-row { gap: 4px; margin-top: 4px; }
   .app-shell:has(.coin-stage) .mode-toggle { min-width: 92px; }
 }
+
+
+/* ===== MOBILE AUDIT FIXES: FOLDABLE COVER SCREENS, TOUCH TARGETS, LANDSCAPE PHONES & IPAD ===== */
+
+/* Proper touch target height for embedded game header links (Operation, Code Red, My Sick Buffalo) */
+.operation-back,
+.operation-full {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 6px;
+}
+
+/* Mobile topbar: ensure zero overlap and zero right-edge clipping from 344px foldables up to 480px phones */
+@media (max-width: 480px) {
+  .topbar {
+    padding: 4px 6px;
+    gap: 4px;
+  }
+  .brand-group {
+    gap: 4px;
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .brand-home {
+    flex-shrink: 0;
+  }
+  .brand-logo {
+    height: 14px;
+  }
+  .hub-back {
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 3px 6px;
+    font-size: 9px;
+    min-height: 28px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .switcher-pill {
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 3px 6px;
+    font-size: 9.5px;
+    min-height: 28px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .hud-right {
+    gap: 3px;
+    flex-shrink: 0;
+  }
+  .balance-pill {
+    padding: 3px 6px;
+    gap: 3px;
+    min-height: 28px;
+    flex-shrink: 0;
+  }
+  .balance-pill .coin-icon {
+    display: none;
+  }
+  #balance-value {
+    font-size: 11px;
+  }
+  .icon-btn {
+    width: 26px;
+    height: 26px;
+    min-width: 26px;
+    min-height: 26px;
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 395px) {
+  /* On narrow phones & foldable cover screens (344px–395px), ← HUB already navigates home so hide duplicate brand logo */
+  .app-shell:not(.muay-shell):not(.lobby-shell) .brand-home {
+    display: none;
+  }
+  .muay-shell .house-edge-pill {
+    display: none;
+  }
+  .muay-shell .brand-logo {
+    height: 15px;
+  }
+  /* Embed bar narrow cover screen: hide duplicate logo so back + title + fullscreen fit with zero overflow */
+  .operation-bar {
+    padding: 0 6px;
+    gap: 4px;
+  }
+  .operation-brand .brand-logo {
+    display: none;
+  }
+  .operation-brand strong {
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  .operation-back,
+  .operation-full {
+    font-size: 9px;
+    padding: 4px 4px;
+    letter-spacing: 0.02em;
+  }
+}
+
+/* iPad landscape & compact desktop heights (<= 800px height, >= 769px width): keep ROLL DICE / PLAY LIMBO / DROP BALL inside viewport */
+@media (min-width: 769px) and (max-height: 800px) {
+  .app-shell:not(.muay-shell):not(.lobby-shell) {
+    height: 100dvh;
+    max-height: 100dvh;
+    padding: 6px 10px;
+    gap: 6px;
+    overflow: hidden;
+  }
+  .app-shell:not(.muay-shell):not(.lobby-shell) .topbar {
+    flex: 0 0 48px;
+    height: 48px;
+    padding: 4px 10px;
+  }
+  .app-shell:not(.muay-shell):not(.lobby-shell) .workspace,
+  .app-shell:not(.muay-shell):not(.lobby-shell) .game-cabinet {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .app-shell:not(.muay-shell):not(.lobby-shell) .stage-column,
+  .app-shell:not(.muay-shell):not(.lobby-shell) .stage,
+  .app-shell:not(.muay-shell):not(.lobby-shell) .dice-stage,
+  .app-shell:not(.muay-shell):not(.lobby-shell) .limbo-stage,
+  .app-shell:not(.muay-shell):not(.lobby-shell) .plinko-stage {
+    min-height: 0;
+    height: 100%;
+    flex: 1 1 auto;
+  }
+  .app-shell:not(.muay-shell):not(.lobby-shell) .control-panel {
+    flex: 0 0 auto;
+    padding: 8px 12px;
+    gap: 6px;
+  }
+  .app-shell:not(.muay-shell):not(.lobby-shell) .btn-action {
+    height: 46px;
+  }
+}
+
+/* Short landscape phones (<= 520px height): side-by-side cabinet for Dice, Limbo, and Plinko too (matching Coin Flip) */
+@media (max-height: 520px) and (orientation: landscape) {
+  html:has(.game-cabinet),
+  body:has(.game-cabinet) {
+    height: 100dvh;
+    max-height: 100dvh;
+    min-height: 100dvh;
+    overflow: hidden;
+  }
+  .app-shell:has(.game-cabinet) {
+    height: 100dvh;
+    max-height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    padding: 4px;
+    gap: 4px;
+  }
+  .app-shell:has(.game-cabinet) .topbar {
+    flex: 0 0 40px;
+    height: 40px;
+    min-height: 40px;
+    max-height: 40px;
+    padding: 4px 8px;
+    gap: 6px;
+  }
+  .app-shell:has(.game-cabinet) .workspace,
+  .app-shell:has(.game-cabinet) .game-cabinet {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .app-shell:has(.game-cabinet) .game-cabinet {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+  }
+  .app-shell:has(.game-cabinet) .stage-column {
+    flex: 1 1 46%;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .app-shell:has(.game-cabinet) .stage,
+  .app-shell:has(.game-cabinet) .dice-stage,
+  .app-shell:has(.game-cabinet) .limbo-stage,
+  .app-shell:has(.game-cabinet) .plinko-stage {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+  }
+  .app-shell:has(.game-cabinet) .control-panel {
+    position: relative;
+    z-index: 6;
+    flex: 0 0 54%;
+    width: 54%;
+    max-width: 54%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 6px 8px;
+    overflow: auto;
+  }
+  .app-shell:has(.game-cabinet) .cockpit-top {
+    gap: 4px;
+  }
+  .app-shell:has(.game-cabinet) .cockpit-bottom {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .app-shell:has(.game-cabinet) .bet-section .section-head {
+    margin-bottom: 2px;
+  }
+  .app-shell:has(.game-cabinet) .input-box,
+  .app-shell:has(.game-cabinet) .btn-mini {
+    height: 30px;
+  }
+  .app-shell:has(.game-cabinet) .preset-row {
+    gap: 4px;
+    margin-top: 3px;
+  }
+  .app-shell:has(.game-cabinet) .btn-preset {
+    height: 26px;
+    font-size: 10px;
+  }
+  .app-shell:has(.game-cabinet) .btn-action {
+    height: 38px;
+    font-size: 13px;
+  }
+  .app-shell:has(.game-cabinet) .status-line {
+    display: none;
+  }
+  .app-shell:has(.game-cabinet) .dice-tray {
+    padding: 4px 6px;
+    gap: 4px;
+  }
+  .app-shell:has(.game-cabinet) .limbo-hero {
+    padding: 8px 6px 4px;
+    gap: 4px;
+  }
+  .app-shell:has(.game-cabinet) .limbo-mult {
+    font-size: 38px;
+  }
+  .app-shell:has(.game-cabinet) .target-pill {
+    min-width: 0;
+    padding: 0 6px;
+    gap: 4px;
+  }
+  .app-shell:has(.game-cabinet) .target-pill span {
+    display: none;
+  }
+  .app-shell:has(.game-cabinet) .mode-toggle {
+    min-width: 0;
+  }
+  .app-shell:has(.game-cabinet) .mode-btn {
+    padding: 0 6px;
+    font-size: 10px;
+  }
+}

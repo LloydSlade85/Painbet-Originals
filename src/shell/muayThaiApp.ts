@@ -165,10 +165,20 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
   const paintBalance = () => {
     $('balance-value').textContent = formatCoin(balance)
   }
+  const isFairLocked = () =>
+    engine.phase === 'running' ||
+    starting ||
+    engine.slots.some((slot) => slot.status === 'live' || slot.status === 'queued')
+
   const paintFair = () => {
+    const locked = isFairLocked()
     $<HTMLInputElement>('pf-hash').value = hashed
-    $<HTMLInputElement>('pf-client').value = clientSeed
+    const clientInput = $<HTMLInputElement>('pf-client')
+    if (document.activeElement !== clientInput) clientInput.value = clientSeed
+    clientInput.disabled = locked
     $<HTMLInputElement>('pf-nonce').value = String(nonce)
+    $<HTMLButtonElement>('btn-save-client').disabled = locked
+    $<HTMLButtonElement>('btn-rotate').disabled = locked
     if (previousSeed) {
       $('pf-revealed').classList.remove('hidden')
       $('pf-prev-seed').textContent = previousSeed
@@ -255,6 +265,7 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
     $('muay-sub').classList.add('hidden')
     $('btn-start-fight').classList.remove('hidden')
     paintSlots()
+    paintFair()
   }
 
   const startFight = async () => {
@@ -298,6 +309,7 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
     $('muay-sub').textContent = 'KNOCKOUT'
     paintHistory()
     paintSlots()
+    paintFair()
     $('muay-line').textContent = `KO at ${formatMuayMult(engine.multiplier)} · nonce ${engine.nonce}`
     const blow = videos['ko-blow']
     const onBlowEnded = () => playStretcher()
@@ -342,8 +354,8 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
   }
 
   root.querySelectorAll<HTMLButtonElement>('[data-action]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      await unlockAudio()
+    btn.addEventListener('click', () => {
+      void unlockAudio().catch(() => undefined)
       const id = Number(btn.dataset.action) as 1 | 2
       const slot = engine.slots[id - 1]
       if (slot.status === 'live') {
@@ -408,7 +420,7 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
   })
 
   $('btn-start-fight').addEventListener('click', async () => {
-    await unlockAudio()
+    void unlockAudio().catch(() => undefined)
     await startFight()
   })
   $('btn-balance').addEventListener('click', () => {
@@ -430,12 +442,23 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
   })
   $('btn-close-fair').addEventListener('click', () => $('fair-modal').classList.add('hidden'))
   $('rtp-grid').addEventListener('click', (event) => {
+    if (isFairLocked()) {
+      $('muay-line').textContent = 'Finish the active fight before changing RTP.'
+      return
+    }
     const btn = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-rtp]')
     if (!btn) return
-    rtp = Number(btn.dataset.rtp) as RtpPreset
+    const nextRtp = Number(btn.dataset.rtp)
+    if (nextRtp !== 96 && nextRtp !== 97 && nextRtp !== 98 && nextRtp !== 99) return
+    rtp = nextRtp
     paintRtp()
   })
   $('btn-save-client').addEventListener('click', async () => {
+    if (isFairLocked()) {
+      paintFair()
+      $('vf-result').textContent = 'Finish the active fight before changing the client seed.'
+      return
+    }
     const next = $<HTMLInputElement>('pf-client').value.trim()
     if (next.length >= 4 && next.length <= 64) {
       previousSeed = serverSeed
@@ -447,6 +470,11 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
     }
   })
   $('btn-rotate').addEventListener('click', async () => {
+    if (isFairLocked()) {
+      paintFair()
+      $('vf-result').textContent = 'Finish the active fight before rotating seeds.'
+      return
+    }
     previousSeed = serverSeed
     serverSeed = randomHex(32)
     hashed = await hashServerSeed(serverSeed)

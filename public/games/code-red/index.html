@@ -251,6 +251,30 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
  html,body{overflow:auto;height:auto}.app{height:auto;min-height:100%;padding-top:54px;padding-bottom:40px}.logo{width:min(280px,66vw)}.buildtag{position:absolute;bottom:6px}.left .panel{padding:8px 10px}.hr canvas{height:30px}
  .right{flex-direction:row;flex-wrap:wrap;justify-content:center}.buy{width:auto;flex:1}.spin{width:84px}
  .hud .betwrap{order:3;flex:1 0 100%}}
+@media (max-width:900px) and (max-height:700px){
+  .app{padding:40px 8px 8px;gap:6px}
+  .logo{width:min(150px,38vw);margin-bottom:-4px}
+  .frame{padding:6px;border-radius:14px}
+  .right{gap:6px;flex-wrap:wrap;align-items:center;justify-content:center;width:100%}
+  .buy{padding:6px 10px;font-size:11px;min-width:0;max-width:100%}
+  .spin{width:62px;flex-shrink:0}
+  .left{gap:5px;width:100%}
+  .left .panel{padding:5px 8px}
+  .hr canvas{height:18px}
+}
+@media (max-height:500px) and (orientation:landscape){
+  html,body{overflow:hidden;height:100dvh}
+  .app{height:100dvh;min-height:0;padding:36px 8px 4px;gap:4px 8px;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr auto auto;grid-template-areas:"reels right" "reels left" "hud hud";align-items:center}
+  .logo{display:none}
+  .frame{padding:5px;border-radius:12px}
+  .right{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px;justify-content:center;min-width:0}
+  .buy{padding:5px 8px;font-size:10px;min-width:0}
+  .spin{width:54px;flex-shrink:0}
+  .left{min-width:0}
+  .left .panel{padding:4px 6px}
+  .hr canvas{height:16px}
+  .bar{padding:4px 6px;gap:4px;flex-wrap:wrap;max-width:100%}
+}
 @media (prefers-reduced-motion:reduce){.cell,.cell.win,.cell.sc,.alarm{animation:none!important}}
 </style>
 </head>
@@ -441,9 +465,10 @@ function noise(d, v, hp) { if (S.muted) return; try { const a = ac(), b = a.crea
 const sfx = { land: (c) => tone(140 + c * 12, .09, 'triangle', .07, 70), win: (n) => [0, .07, .14].forEach((d, i) => tone(520 + n * 60 + i * 180, .16, 'sine', .07, null, d)), burst: () => noise(.18, .14, 900), shot: () => tone(900, .25, 'sawtooth', .05, 1800), beat: () => { tone(60, .14, 'sine', .25, 40); tone(55, .12, 'sine', .2, 40, .16); }, zap: () => { noise(.4, .35, 300); tone(80, .5, 'sawtooth', .12, 30); }, scatter: (i) => tone(660 + i * 110, .3, 'square', .05), big: () => [0, .12, .24, .36].forEach((d, i) => tone(440 * Math.pow(1.26, i), .35, 'square', .05, null, d)) };
 // ---------- grid geometry ----------
 const grid = $('grid'); let cs = 100, cells = [];
-function sizeGrid() { const app = $('app').getBoundingClientRect(), narrow = innerWidth <= 900;
-  const maxW = narrow ? Math.min(innerWidth - 50, 560) : Math.min(innerWidth - 2 * 230 - 60, 820), maxH = narrow ? innerWidth * 0.8 : innerHeight - 345;
-  cs = Math.floor(Math.max(44, Math.min(maxW / 6, maxH / 5))); grid.style.setProperty('--cs', cs + 'px'); grid.style.setProperty('--gw', cs * 6 + 'px'); document.documentElement.style.setProperty('--gwh', cs * 3 + 'px'); grid.style.setProperty('--gh', cs * 5 + 'px');
+function sizeGrid() { const app = $('app').getBoundingClientRect(), narrow = innerWidth <= 900, shortLand = innerHeight <= 500 && innerWidth > innerHeight;
+  const maxW = shortLand ? Math.min(innerWidth * 0.56, 460) : narrow ? Math.min(innerWidth - 36, 560) : Math.min(innerWidth - 2 * 230 - 60, 820);
+  const maxH = shortLand ? Math.max(135, innerHeight - 105) : narrow ? Math.min(innerWidth * 0.78, Math.max(160, innerHeight - 255)) : innerHeight - 345;
+  cs = Math.floor(Math.max(shortLand ? 26 : 30, Math.min(maxW / 6, maxH / 5))); grid.style.setProperty('--cs', cs + 'px'); grid.style.setProperty('--gw', cs * 6 + 'px'); document.documentElement.style.setProperty('--gwh', cs * 3 + 'px'); grid.style.setProperty('--gh', cs * 5 + 'px');
   cells.forEach((col, c) => col.forEach((el, r) => place(el, c, r, false))); }
 addEventListener('resize', sizeGrid);
 // the two characters stand in the free space outside the controls; shrink to fit, hide if too small
@@ -567,7 +592,7 @@ async function round(mode, buyKey) { if (S.busy) return; if (mode === 'base' && 
   if (R.bonus) { if (S.auto) S.auto = 0; if (mode === 'buy') await chargeSequence(); await runBonus(R, shown); }
   cu().bal = Math.round((cu().bal + money(R.total, roundBet)) * 1e6) / 1e6; hud(R.total); if (R.total > 0) delta(R.total); if (R.capped) await message('MAX WIN', 'You hit the 5,000× maximum win.');
   $('bSpin').classList.remove('spinning'); S.busy = false; hud(R.total);
-  if (S.auto > 0) { S.auto--; $('bAuto').textContent = S.auto ? 'AUTO ' + S.auto : 'AUTO'; $('bAuto').classList.toggle('on', S.auto > 0); setTimeout(() => S.auto >= 0 && round('base'), T(350)); } }
+  if (S.auto > 0) { S.auto--; $('bAuto').textContent = S.auto ? 'AUTO ' + S.auto : 'AUTO'; $('bAuto').classList.toggle('on', S.auto > 0); if (S.auto > 0) setTimeout(() => S.auto > 0 && round('base'), T(350)); } }
 function hype() { ['charL', 'charR'].forEach((id) => { const e = $(id); e.classList.remove('hype'); void e.offsetWidth; e.classList.add('hype'); }); }
 function zapNurse() { const e = $('charR'); e.classList.add('zap'); setTimeout(() => e.classList.remove('zap'), 400); }
 function flash() { const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }

@@ -211,6 +211,9 @@ export class DemoRgsAdapter implements RgsAdapter {
 
   async setRtp(rtp: RtpPreset): Promise<SessionSnapshot> {
     const session = this.requireSession()
+    if (!isValidRtp(rtp)) {
+      throw new RgsError('BAD_RTP', 'RTP must be 96, 97, 98, or 99.')
+    }
     session.rtp = rtp
     this.persist()
     return this.snapshot()
