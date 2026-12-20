@@ -290,8 +290,14 @@ button, input, select { font: inherit; color: inherit; }
     "quote quote"
     "cash cash";
 }
-.coin-controls .section-head,
-.coin-picks { grid-area: coin; }
+.coin-pick-block {
+  grid-area: coin;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.coin-controls .section-head { min-height: 14px; }
 .coin-quote { grid-area: quote; }
 .coin-cash { grid-area: cash; }
 .control-panel.game-limbo .cockpit-top {

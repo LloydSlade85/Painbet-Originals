@@ -63,10 +63,12 @@ export const coinFlipPlugin: GamePlugin = {
     `
     ctx.controlsEl.innerHTML = `
       <div class="coin-controls">
-        <div class="section-head"><span class="section-label">PICK A SIDE</span></div>
-        <div class="coin-picks">
-          <button type="button" class="btn coin-pick active" data-side="heads">HEADS</button>
-          <button type="button" class="btn coin-pick" data-side="tails">TAILS</button>
+        <div class="coin-pick-block">
+          <div class="section-head"><span class="section-label">PICK A SIDE</span></div>
+          <div class="coin-picks">
+            <button type="button" class="btn coin-pick active" data-side="heads">HEADS</button>
+            <button type="button" class="btn coin-pick" data-side="tails">TAILS</button>
+          </div>
         </div>
         <div class="coin-quote">
           <span>WIN CHANCE <b id="coin-chance">50.00%</b></span>
