@@ -250,7 +250,7 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
  .app{grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto auto;grid-template-areas:"logo logo" "reels reels" "left right" "hud hud";align-content:start;overflow-y:auto;gap:8px}
  html,body{overflow:auto;height:auto}.app{height:auto;min-height:100%;padding-top:54px;padding-bottom:40px}.logo{width:min(280px,66vw)}.buildtag{position:absolute;bottom:6px}.left .panel{padding:8px 10px}.hr canvas{height:30px}
  .right{flex-direction:row;flex-wrap:wrap;justify-content:center}.buy{width:auto;flex:1}.spin{width:84px}
- .hud .betwrap{order:3;flex:1 0 100%}}
+ .hud .betwrap{order:3;flex:1 0 100%} .hud .msg,.hud .sweeps{order:4}}
 @media (max-width:900px) and (max-height:700px){
   .app{padding:40px 8px 8px;gap:6px}
   .logo{width:min(150px,38vw);margin-bottom:-4px}
@@ -289,6 +289,15 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
   .bar{padding:4px 6px;gap:4px;flex-wrap:wrap;max-width:100%}
   /* Keep the currency label off the reels: show it beside BALANCE instead of floating over the top-left cell. */
   .hud .box small > .curchip{position:static;display:inline;z-index:auto;background:none;border:0;border-radius:0;padding:0 0 0 6px;font:700 9px var(--mono);letter-spacing:.14em;color:var(--teal);vertical-align:baseline}
+}
+/* portrait phones/tablets: tighten the top spacing and logo so the footer line "PRESS SPIN ..." is fully on screen (standalone and in the hub). */
+@media (max-width:900px) and (orientation:portrait) and (min-height:701px){
+  .app{padding-top:44px;padding-bottom:10px;gap:5px}
+  .logo{width:min(165px,40vw);margin-bottom:-4px}
+  .frame{padding:8px;border-radius:16px}
+  .right{gap:8px}.spin{width:70px}.rb{width:44px;height:44px}
+  .buy{padding:8px 10px}.buy b{font-size:18px}
+  .hud{gap:6px}.hud .box{padding:5px 10px}.hud .box b{font-size:16px}.hud .betbox button{width:30px;height:30px}
 }
 @media (prefers-reduced-motion:reduce){.cell,.cell.win,.cell.sc,.alarm{animation:none!important}}
 </style>
@@ -483,8 +492,21 @@ const grid = $('grid'); let cs = 100, cells = [];
 function sizeGrid() { const app = $('app').getBoundingClientRect(), narrow = innerWidth <= 900, shortLand = innerHeight <= 500 && innerWidth > innerHeight;
   const maxW = shortLand ? Math.min(innerWidth * 0.48, 380) : narrow ? Math.min(innerWidth - 36, 560) : Math.min(innerWidth - 2 * 230 - 60, 820);
   const maxH = shortLand ? Math.max(120, innerHeight - 88) : narrow ? Math.min(innerWidth * 0.78, Math.max(160, innerHeight - 255)) : innerHeight - 345;
-  cs = Math.floor(Math.max(shortLand ? 26 : 30, Math.min(maxW / 6, maxH / 5))); grid.style.setProperty('--cs', cs + 'px'); grid.style.setProperty('--gw', cs * 6 + 'px'); document.documentElement.style.setProperty('--gwh', cs * 3 + 'px'); grid.style.setProperty('--gh', cs * 5 + 'px');
+  cs = Math.floor(Math.max(shortLand ? 26 : 30, Math.min(maxW / 6, maxH / 5))); applyGridSize();
+  if (shortLand) fitLandGrid();
   cells.forEach((col, c) => col.forEach((el, r) => place(el, c, r, false))); }
+function applyGridSize() { grid.style.setProperty('--cs', cs + 'px'); grid.style.setProperty('--gw', cs * 6 + 'px'); document.documentElement.style.setProperty('--gwh', cs * 3 + 'px'); grid.style.setProperty('--gh', cs * 5 + 'px'); }
+// phone landscape: the frame can be capped by max-height while the reel grid keeps its own height and spills out below the frame,
+// running into the BALANCE / BET panels. Shrink the cells until the whole grid sits inside the frame with a clear gap above the panels.
+function fitLandGrid() { const frame = grid.parentElement, hud = document.querySelector('.hud'); const GAP = 12;
+  for (let i = 0; i < 40 && cs > 26; i++) {
+    const g = grid.getBoundingClientRect(), f = frame.getBoundingClientRect();
+    const boxes = [...hud.querySelectorAll('.box')].filter((b) => getComputedStyle(b).display !== 'none');
+    const hudTop = Math.min(...boxes.map((b) => b.getBoundingClientRect().top));
+    const padB = parseFloat(getComputedStyle(frame).paddingBottom) || 0;
+    if (g.bottom <= f.bottom - padB + 0.5 && g.bottom <= hudTop - GAP) break;
+    cs -= 1; applyGridSize();
+  } }
 addEventListener('resize', sizeGrid);
 // the two characters stand in the free space outside the controls; shrink to fit, hide if too small
 function placeChars() { const app = $('app'), L = app.querySelector('.left').getBoundingClientRect(), Rt = app.querySelector('.right').getBoundingClientRect(), narrow = innerWidth <= 900;
