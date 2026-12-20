@@ -2192,3 +2192,98 @@ body:has(.muay-shell) {
   .muay-stage.is-idle::after,
   .muay-stage.is-impact { animation: none; }
 }
+
+/* Short landscape phones: keep the coin, cash-out, and flip controls on screen. */
+@media (max-height: 520px) and (orientation: landscape) {
+  html:has(.coin-stage),
+  body:has(.coin-stage) {
+    height: 100dvh;
+    max-height: 100dvh;
+    min-height: 100dvh;
+    overflow: hidden;
+  }
+  .app-shell:has(.coin-stage) {
+    height: 100dvh;
+    max-height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    padding: 4px;
+    gap: 4px;
+  }
+  .app-shell:has(.coin-stage) .topbar {
+    flex: 0 0 40px;
+    height: 40px;
+    min-height: 40px;
+    max-height: 40px;
+    padding: 4px 8px;
+    gap: 6px;
+  }
+  .app-shell:has(.coin-stage) .workspace,
+  .app-shell:has(.coin-stage) .game-cabinet {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .app-shell:has(.coin-stage) .game-cabinet {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+  }
+  .app-shell:has(.coin-stage) .stage-column {
+    flex: 1 1 42%;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .stage:has(.coin-stage) {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+  }
+  .app-shell:has(.coin-stage) .control-panel {
+    position: relative;
+    z-index: 6;
+    flex: 0 0 58%;
+    width: 58%;
+    max-width: 58%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 6px;
+    overflow: auto;
+  }
+  .app-shell:has(.coin-stage) .control-panel.game-coin .cockpit-top {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "coin playmode"
+      "quote quote"
+      "cash cash";
+    gap: 4px;
+  }
+  .app-shell:has(.coin-stage) .btn-action {
+    height: 40px;
+    font-size: 14px;
+  }
+  .app-shell:has(.coin-stage) .status-line { display: none; }
+  .coin-3d {
+    width: min(118px, 34vh);
+    height: min(118px, 34vh);
+  }
+  .coin-hud { top: 4px; padding: 3px 8px 4px; }
+  .coin-mult { font-size: 18px; }
+  .coin-callout { font-size: 10px; }
+  .coin-pick { min-height: 32px; }
+  .coin-quote { margin-top: 4px; font-size: 9px; }
+  .coin-cash {
+    height: 36px;
+    margin-top: 4px;
+  }
+  .app-shell:has(.coin-stage) .bet-section .section-head { margin-bottom: 2px; }
+  .app-shell:has(.coin-stage) .input-box,
+  .app-shell:has(.coin-stage) .btn-mini { height: 30px; }
+  .app-shell:has(.coin-stage) .preset-row { gap: 4px; margin-top: 4px; }
+  .app-shell:has(.coin-stage) .mode-toggle { min-width: 92px; }
+}
