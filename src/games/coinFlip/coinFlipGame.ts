@@ -47,8 +47,16 @@ export const coinFlipPlugin: GamePlugin = {
         </div>
         <div class="coin-scene">
           <div class="coin-3d" id="coin-3d">
-            <div class="coin-face heads"><span>HEADS</span><em>PAIN.BET</em></div>
-            <div class="coin-face tails"><span>TAILS</span><em>PAIN.BET</em></div>
+            ${Array.from({ length: 12 }, (_, i) => {
+              const z = (i - 5.5) * 1.15
+              return `<span class="coin-edge" style="transform:translateZ(${z.toFixed(2)}px)"></span>`
+            }).join('')}
+            <div class="coin-face heads">
+              <img src="${publicUrl('coin-flip/coin-heads.webp')}" alt="Heads" draggable="false" />
+            </div>
+            <div class="coin-face tails">
+              <img src="${publicUrl('coin-flip/coin-tails.webp')}" alt="Tails" draggable="false" />
+            </div>
           </div>
         </div>
       </div>

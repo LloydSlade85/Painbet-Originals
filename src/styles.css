@@ -1510,7 +1510,6 @@ body.fs-fallback .app-shell {
   .coin-mult { font-size: 22px; }
   .coin-callout { font-size: 10px; }
   .coin-3d { width: 112px; height: 112px; }
-  .coin-face span { font-size: 16px; }
   .coin-quote { font-size: 9px; }
   .plinko-risk-btn, .plinko-instant { min-height: 32px; font-size: 9px; padding: 4px 2px; }
   .plinko-recent { padding: 4px 8px 2px; }
@@ -2078,38 +2077,38 @@ body:has(.muay-shell) {
   height: min(168px, 38vw);
   transform-style: preserve-3d;
 }
+.coin-edge {
+  position: absolute;
+  inset: 1.5%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 28%, #f8e3a0 0%, #e0b43a 38%, #b8861d 68%, #7a5410 100%);
+  box-shadow: inset 0 0 0 2px #f0d78c, inset 0 0 10px rgba(90, 52, 8, 0.45);
+  pointer-events: none;
+}
 .coin-face {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  overflow: hidden;
   backface-visibility: hidden;
-  border: 6px solid #f0d78c;
-  box-shadow: inset 0 0 0 8px rgba(80, 48, 8, 0.35), 0 16px 30px rgba(0, 0, 0, 0.45);
+  background: transparent;
+  box-shadow: 0 16px 30px rgba(0, 0, 0, 0.45);
 }
-.coin-face span {
-  font-size: 22px;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-}
-.coin-face em {
-  margin-top: 4px;
-  font-style: normal;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.16em;
+.coin-face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 50%;
+  pointer-events: none;
+  user-select: none;
 }
 .coin-face.heads {
-  background: radial-gradient(circle at 35% 30%, #ffe9a8, #d4a017 58%, #8a6410);
-  color: #3a2706;
+  transform: translateZ(7px);
 }
 .coin-face.tails {
-  background: radial-gradient(circle at 35% 30%, #d7e6f2, #7f93a8 58%, #3d4c5c);
-  color: #10202c;
-  transform: rotateY(180deg);
+  transform: rotateY(180deg) translateZ(7px);
 }
 .coin-picks {
   display: grid;
