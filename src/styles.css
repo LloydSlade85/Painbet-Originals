@@ -1842,13 +1842,14 @@ body.fs-fallback .app-shell {
 
 html:has(.muay-shell),
 body:has(.muay-shell) {
-  height: 100dvh;
-  overflow: hidden;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 .muay-shell {
-  height: 100dvh;
   min-height: 100dvh;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: visible;
   padding: 8px 12px 10px;
   gap: 6px;
 }
@@ -1903,10 +1904,9 @@ body:has(.muay-shell) {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  background: #070b10;
 }
-.muay-poster { z-index: 0; }
-.muay-video { opacity: 0; z-index: 1; }
+.muay-poster { z-index: 0; background: #070b10; }
+.muay-video { opacity: 0; z-index: 1; background: transparent; pointer-events: none; }
 .muay-video.is-on { opacity: 1; z-index: 2; }
 .muay-flash {
   position: absolute;
@@ -2170,17 +2170,21 @@ body:has(.muay-shell) {
   html:has(.muay-shell),
   body:has(.muay-shell) {
     height: auto;
-    overflow: auto;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
   }
   .muay-shell {
     height: auto;
     min-height: 100dvh;
     overflow: visible;
+    padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+    gap: 5px;
   }
   .muay-shell .topbar {
     flex-wrap: nowrap;
     gap: 4px;
-    padding: 6px 8px;
+    padding: 5px 8px;
   }
   .muay-shell .brand-group,
   .muay-shell .hud-right {
@@ -2196,17 +2200,66 @@ body:has(.muay-shell) {
   }
   .muay-shell .brand-tag { display: none; }
   .muay-shell .brand-game { font-size: 12px; letter-spacing: 0.06em; }
-  .muay-bets { grid-template-columns: 1fr; }
+  .muay-shell .muay-stage {
+    width: min(100%, calc(min(34dvh, 230px) * 16 / 9));
+    max-height: min(34dvh, 230px);
+    border-radius: 12px;
+  }
+  .muay-bets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .muay-bet {
+    min-width: 0;
+    gap: 4px;
+    padding: 6px;
+    border-radius: 10px;
+  }
+  .muay-bet-head {
+    font-size: 10.5px;
+    gap: 4px;
+  }
+  .muay-bet-head label {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    white-space: nowrap;
+  }
+  .muay-bet-head input {
+    width: 46px;
+    padding: 2px 4px;
+    font-size: 10.5px;
+  }
+  .muay-bet .input-box {
+    height: 30px;
+    min-height: 30px;
+    padding: 0 6px;
+  }
+  .muay-bet .input-box input {
+    min-width: 0;
+    font-size: 13px;
+  }
   .muay-bet .preset-row {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 6px;
+    gap: 3px;
   }
   .muay-bet .preset-row .btn {
     white-space: nowrap;
     min-width: 0;
-    padding-left: 0;
-    padding-right: 0;
+    min-height: 26px;
+    height: 26px;
+    font-size: 10px;
+    padding: 0;
+  }
+  .muay-action {
+    height: 34px;
+    min-height: 34px;
+    font-size: 12.5px;
+    padding: 0 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -3145,14 +3198,21 @@ body:has(.muay-shell) {
 
 @media (max-width: 640px) {
   .muay-winner {
-    grid-template-columns: minmax(0, 1fr) minmax(120px, 0.6fr);
+    grid-template-columns: minmax(0, 1fr) minmax(112px, 0.72fr);
     grid-template-areas:
       "head head"
       "picks picks"
       "amount action"
       "status status";
+    gap: 4px 6px;
     padding: 6px 8px;
+    border-radius: 12px;
   }
+  .muay-winner-head { font-size: 11px; }
+  .muay-pick { min-height: 32px; height: 32px; font-size: 11px; padding: 0 6px; }
+  .muay-winner-amount { height: 34px; min-height: 34px; }
+  .muay-winner-action { height: 34px; min-height: 34px; font-size: 12px; }
+  .muay-winner-status { font-size: 10px; }
 }
 
 /* Phone landscape: winner bet becomes a slim strip under the arena on the left */

@@ -4,6 +4,7 @@ import type { MuayFighter } from './math.ts'
 export const MUAY_SCENE_CACHE = '20261219mt2'
 export const MUAY_CLINCH_CACHE = '20261219mt3'
 export const MUAY_STARDOWN_CACHE = '20261220mt4'
+export const MUAY_REVERSE_CACHE = '20261220mt5'
 
 export type MuaySceneId =
   | 'staredown'
@@ -76,14 +77,14 @@ export const MUAY_SCENES: Record<MuaySceneId, MuayScene> = {
   },
   'ko-blow-reverse': {
     id: 'ko-blow-reverse',
-    video: publicUrl(MUAY_REVERSE_SCENES['ko-blow-reverse'].video),
-    poster: publicUrl(MUAY_REVERSE_SCENES['ko-blow-reverse'].poster),
+    video: cached(MUAY_REVERSE_SCENES['ko-blow-reverse'].video, MUAY_REVERSE_CACHE),
+    poster: cached(MUAY_REVERSE_SCENES['ko-blow-reverse'].poster, MUAY_REVERSE_CACHE),
     loop: false,
   },
   'stretcher-reverse': {
     id: 'stretcher-reverse',
-    video: publicUrl(MUAY_REVERSE_SCENES['stretcher-reverse'].video),
-    poster: publicUrl(MUAY_REVERSE_SCENES['stretcher-reverse'].poster),
+    video: cached(MUAY_REVERSE_SCENES['stretcher-reverse'].video, MUAY_REVERSE_CACHE),
+    poster: cached(MUAY_REVERSE_SCENES['stretcher-reverse'].poster, MUAY_REVERSE_CACHE),
     loop: false,
   },
 }

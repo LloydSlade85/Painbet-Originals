@@ -78,10 +78,9 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
 
       <section class="muay-stage is-idle" id="muay-stage">
         <img class="muay-poster" id="muay-poster" src="${MUAY_SCENES.staredown.poster}" alt="" />
-        ${MUAY_SCENE_ORDER.map((id) => {
-          const scene = MUAY_SCENES[id]
-          return `<video class="muay-video${id === 'staredown' ? ' is-on' : ''}" data-scene="${id}" muted ${scene.loop ? 'loop' : ''} playsinline preload="auto" poster="${scene.poster}"></video>`
-        }).join('')}
+        <video class="muay-video" data-pool="0" data-scene="" muted playsinline webkit-playsinline preload="auto"></video>
+        <video class="muay-video" data-pool="1" data-scene="" muted playsinline webkit-playsinline preload="auto"></video>
+        <video class="muay-video" data-pool="2" data-scene="" muted playsinline webkit-playsinline preload="auto"></video>
         <div class="muay-flash" id="muay-flash"></div>
         <div class="muay-overlay">
           <div class="muay-status" id="muay-status">NEXT FIGHT IN 4.0s</div>
@@ -169,16 +168,83 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
   `
 
   const $ = <T extends HTMLElement>(id: string) => root.querySelector(`#${id}`) as T
-  const videos = Object.fromEntries(
-    MUAY_SCENE_ORDER.map((id) => {
-      const video = root.querySelector(`video[data-scene="${id}"]`) as HTMLVideoElement
-      video.src = MUAY_SCENES[id].video
-      video.loop = MUAY_SCENES[id].loop
-      video.muted = true
-      return [id, video]
-    }),
-  ) as Record<MuaySceneId, HTMLVideoElement>
+  // Preload all 7 poster images so scene posters swap instantly underneath the video layer.
+  const preloadedPosters = MUAY_SCENE_ORDER.map((id) => {
+    const img = new Image()
+    img.src = MUAY_SCENES[id].poster
+    return img
+  })
+  void preloadedPosters
+
+  // Use a 3-slot video pool (active + up to 2 preloaded upcoming scenes) so mobile Safari
+  // never exhausts hardware decoders or starves bandwidth with 7 concurrent preload="auto" videos.
+  const videoPool = Array.from(root.querySelectorAll<HTMLVideoElement>('video.muay-video'))
+  for (const video of videoPool) {
+    video.muted = true
+    video.defaultMuted = true
+    video.playsInline = true
+  }
   let activeScene: MuaySceneId = 'staredown'
+  let activeSlot: HTMLVideoElement | null = null
+  let cutToken = 0
+  let onActiveEnded: (() => void) | null = null
+  let pendingRevealCleanup: (() => void) | null = null
+
+  for (const video of videoPool) {
+    video.addEventListener('ended', () => {
+      if (video === activeSlot && onActiveEnded) {
+        const fn = onActiveEnded
+        onActiveEnded = null
+        fn()
+      }
+    })
+  }
+
+  const findSlot = (id: MuaySceneId): HTMLVideoElement | null =>
+    videoPool.find((v) => v.dataset.scene === id) ?? null
+
+  const pickSlot = (id: MuaySceneId, protectedIds: MuaySceneId[] = []): HTMLVideoElement => {
+    const existing = findSlot(id)
+    if (existing) return existing
+    const empty = videoPool.find((v) => !v.dataset.scene)
+    if (empty) return empty
+    const reusable = videoPool.find(
+      (v) => v !== activeSlot && !protectedIds.includes(v.dataset.scene as MuaySceneId),
+    )
+    if (reusable) return reusable
+    return videoPool.find((v) => v !== activeSlot) ?? videoPool[0]
+  }
+
+  const loadSlot = (slot: HTMLVideoElement, id: MuaySceneId): HTMLVideoElement => {
+    const scene = MUAY_SCENES[id]
+    if (slot.dataset.scene === id && slot.getAttribute('src') === scene.video) {
+      slot.loop = scene.loop
+      return slot
+    }
+    slot.pause()
+    slot.classList.remove('is-on')
+    slot.dataset.scene = id
+    slot.loop = scene.loop
+    slot.poster = scene.poster
+    slot.src = scene.video
+    slot.preload = 'auto'
+    slot.load()
+    return slot
+  }
+
+  const preloadScene = (id: MuaySceneId, protectedIds: MuaySceneId[] = []) => {
+    if (reduced) return
+    if (findSlot(id)) return
+    const slot = pickSlot(id, [activeScene, ...protectedIds])
+    if (slot === activeSlot) return
+    loadSlot(slot, id)
+  }
+
+  const resumeActiveVideo = () => {
+    if (!reduced && activeSlot && activeSlot.paused && !activeSlot.ended) {
+      void activeSlot.play().catch(() => undefined)
+    }
+  }
   const sceneTimers = new Set<number>()
   const laterScene = (ms: number, fn: () => void) => {
     const id = window.setTimeout(() => {
@@ -317,18 +383,97 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
     }
   }
   const cutToScene = (id: MuaySceneId, restart = true) => {
-    const incoming = videos[id]
+    cutToken += 1
+    const token = cutToken
+    onActiveEnded = null
+    if (pendingRevealCleanup) {
+      pendingRevealCleanup()
+      pendingRevealCleanup = null
+    }
     activeScene = id
     $('muay-poster').setAttribute('src', MUAY_SCENES[id].poster)
-    if (restart) incoming.currentTime = 0
-    incoming.classList.add('is-on')
-    if (!reduced) void incoming.play().catch(() => undefined)
-    for (const sceneId of MUAY_SCENE_ORDER) {
-      if (sceneId === id) continue
-      const outgoing = videos[sceneId]
-      outgoing.classList.remove('is-on')
-      outgoing.pause()
+    if (reduced) {
+      for (const v of videoPool) {
+        v.classList.remove('is-on')
+        v.pause()
+      }
+      activeSlot = null
+      return
     }
+    const previous = activeSlot
+    const incoming = loadSlot(pickSlot(id, [activeScene]), id)
+    activeSlot = incoming
+
+    for (const v of videoPool) {
+      if (v !== incoming && v !== previous) {
+        v.classList.remove('is-on')
+        v.pause()
+      }
+    }
+
+    // Only seek to 0 when the video actually moved past frame 0; seeking at t=0 drops readyState to 1.
+    let needsSeek = false
+    if (restart && incoming.readyState >= 1 && incoming.currentTime > 0.05) {
+      needsSeek = true
+      try {
+        incoming.currentTime = 0
+      } catch {
+        needsSeek = false
+      }
+    }
+
+    const reveal = () => {
+      if (token !== cutToken) return
+      if (pendingRevealCleanup) {
+        pendingRevealCleanup()
+        pendingRevealCleanup = null
+      }
+      incoming.classList.add('is-on')
+      if (previous && previous !== incoming) {
+        requestAnimationFrame(() => {
+          if (previous !== activeSlot) {
+            previous.classList.remove('is-on')
+            previous.pause()
+          }
+        })
+      }
+    }
+
+    if (!needsSeek && incoming.readyState >= 2) {
+      reveal()
+      void incoming.play().catch(() => undefined)
+      return
+    }
+
+    // Keep the previous video briefly, then fall back to the new scene's poster if decoding takes >120ms,
+    // and only reveal the incoming video once it actually has a decoded frame (readyState >= 2).
+    const onReady = () => {
+      if (incoming.readyState >= 2) reveal()
+    }
+    let hidePrevTimer = 0
+    if (previous && previous !== incoming) {
+      hidePrevTimer = window.setTimeout(() => {
+        if (token === cutToken && previous !== activeSlot) {
+          previous.classList.remove('is-on')
+          previous.pause()
+        }
+      }, 120)
+    }
+    const cleanup = () => {
+      if (hidePrevTimer) window.clearTimeout(hidePrevTimer)
+      incoming.removeEventListener('loadeddata', onReady)
+      incoming.removeEventListener('canplay', onReady)
+      incoming.removeEventListener('playing', onReady)
+      incoming.removeEventListener('seeked', onReady)
+      incoming.removeEventListener('timeupdate', onReady)
+    }
+    pendingRevealCleanup = cleanup
+    incoming.addEventListener('loadeddata', onReady)
+    incoming.addEventListener('canplay', onReady)
+    incoming.addEventListener('playing', onReady)
+    incoming.addEventListener('seeked', onReady)
+    incoming.addEventListener('timeupdate', onReady)
+    void incoming.play().catch(() => undefined)
   }
 
   const unlockAudio = async () => {
@@ -345,6 +490,7 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
     $('muay-stage').classList.remove('is-heat', 'is-impact')
     $('muay-flash').classList.remove('is-on')
     cutToScene('staredown', true)
+    preloadScene('fight')
     winnerBet.reset()
     paintWinnerBanner(null)
     paintWinner()
@@ -374,6 +520,9 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
       clearSceneTimers()
       $('muay-stage').classList.remove('is-idle', 'is-heat', 'is-impact')
       cutToScene(fightSceneFor(1), true)
+      const koId = koSceneFor(engine.winner)
+      preloadScene('clinch', [koId])
+      preloadScene(koId, ['clinch'])
       void audio.startRound()
       paintSlots()
     } finally {
@@ -384,6 +533,7 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
   const playStretcher = () => {
     if (engine.phase !== 'crashed' || activeScene === 'stretcher' || activeScene === 'stretcher-reverse') return
     cutToScene(stretcherSceneFor(engine.winner), true)
+    preloadScene('staredown')
     $('muay-sub').textContent = 'DOCTOR ON RING'
   }
 
@@ -412,11 +562,10 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
     paintSlots()
     paintFair()
     $('muay-line').textContent = `KO at ${formatMuayMult(engine.multiplier)} · ${winner ? `${fighterLabel(winner)} wins · ` : ''}nonce ${engine.nonce}`
-    const blow = videos[activeScene]
-    const onBlowEnded = () => playStretcher()
-    blow.addEventListener('ended', onBlowEnded, { once: true })
+    preloadScene(stretcherSceneFor(engine.winner))
+    onActiveEnded = () => playStretcher()
     laterScene(MUAY_KO_BLOW_FALLBACK_MS, () => {
-      blow.removeEventListener('ended', onBlowEnded)
+      onActiveEnded = null
       playStretcher()
     })
     laterScene(220, () => {
@@ -437,8 +586,14 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
       multEl.className = `muay-mult ${engine.multiplier >= 10 ? 'hot' : engine.multiplier >= 2 ? 'gold' : ''}`
       $('muay-stage').classList.toggle('is-heat', engine.multiplier >= 3)
       const nextScene = fightSceneFor(engine.multiplier)
-      if (activeScene !== nextScene) cutToScene(nextScene, true)
-      audio.setClimb(engine.multiplier, videos[activeScene].currentTime)
+      if (activeScene !== nextScene) {
+        cutToScene(nextScene, true)
+        const koId = koSceneFor(engine.winner)
+        const stretcherId = stretcherSceneFor(engine.winner)
+        preloadScene(koId, [stretcherId])
+        preloadScene(stretcherId, [koId])
+      }
+      audio.setClimb(engine.multiplier, activeSlot?.currentTime ?? 0)
       for (const id of result.autoCashed) {
         const slot = engine.slots[id - 1]
         balance = Math.round((balance + slot.payout) * 100) / 100
@@ -642,11 +797,19 @@ export async function bootMuayThai(root: HTMLElement): Promise<void> {
   paintRtp()
   paintHistory()
   paintWinner()
+  const onVisibility = () => {
+    if (!document.hidden) resumeActiveVideo()
+  }
+  root.addEventListener('pointerdown', resumeActiveVideo, { passive: true })
+  document.addEventListener('visibilitychange', onVisibility)
   beginWaiting()
   raf = requestAnimationFrame(loop)
   window.addEventListener('beforeunload', () => {
     cancelAnimationFrame(raf)
     clearSceneTimers()
+    if (pendingRevealCleanup) pendingRevealCleanup()
+    root.removeEventListener('pointerdown', resumeActiveVideo)
+    document.removeEventListener('visibilitychange', onVisibility)
     audio.destroy()
   })
 }
