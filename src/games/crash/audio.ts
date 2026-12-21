@@ -81,19 +81,34 @@ export class CrashAudio {
       osc.start(now)
       osc.stop(now + 0.3)
 
-      // Ignition sweep
-      const sweep = ctx.createOscillator()
-      const sGain = ctx.createGain()
-      sweep.type = 'sawtooth'
-      sweep.frequency.setValueAtTime(180, now)
-      sweep.frequency.exponentialRampToValueAtTime(520, now + 0.22)
-      sGain.gain.setValueAtTime(0.0001, now)
-      sGain.gain.linearRampToValueAtTime(0.06, now + 0.04)
-      sGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.26)
-      sweep.connect(sGain)
-      sGain.connect(this.master!)
-      sweep.start(now)
-      sweep.stop(now + 0.28)
+      // Engine rev sweep
+      const rev = ctx.createOscillator()
+      const revGain = ctx.createGain()
+      rev.type = 'sawtooth'
+      rev.frequency.setValueAtTime(95, now)
+      rev.frequency.exponentialRampToValueAtTime(310, now + 0.24)
+      revGain.gain.setValueAtTime(0.0001, now)
+      revGain.gain.linearRampToValueAtTime(0.09, now + 0.03)
+      revGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28)
+      rev.connect(revGain)
+      revGain.connect(this.master!)
+      rev.start(now)
+      rev.stop(now + 0.3)
+
+      // Brief ambulance siren chirp (hi-lo yelp)
+      const siren = ctx.createOscillator()
+      const sirenGain = ctx.createGain()
+      siren.type = 'triangle'
+      siren.frequency.setValueAtTime(680, now + 0.02)
+      siren.frequency.exponentialRampToValueAtTime(1180, now + 0.14)
+      siren.frequency.exponentialRampToValueAtTime(740, now + 0.28)
+      sirenGain.gain.setValueAtTime(0.0001, now + 0.02)
+      sirenGain.gain.linearRampToValueAtTime(0.11, now + 0.05)
+      sirenGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.3)
+      siren.connect(sirenGain)
+      sirenGain.connect(this.master!)
+      siren.start(now + 0.02)
+      siren.stop(now + 0.32)
 
       this.startRiser()
     } catch {
@@ -242,6 +257,21 @@ export class CrashAudio {
       filter.connect(nGain)
       nGain.connect(this.master!)
       noise.start(now)
+
+      // Metallic wreck crunch clang
+      for (const freq of [310, 487, 742]) {
+        const clang = ctx.createOscillator()
+        const cGain = ctx.createGain()
+        clang.type = 'square'
+        clang.frequency.setValueAtTime(freq, now)
+        clang.frequency.exponentialRampToValueAtTime(freq * 0.45, now + 0.22)
+        cGain.gain.setValueAtTime(0.06, now)
+        cGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24)
+        clang.connect(cGain)
+        cGain.connect(this.master!)
+        clang.start(now)
+        clang.stop(now + 0.26)
+      }
     } catch {
       /* ignore */
     }

@@ -11,10 +11,20 @@ export interface CrashArena {
   enabled: boolean
 }
 
-export const CRASH_ARENA_STORAGE_KEY = 'painbet.crash.arena'
-export const DEFAULT_CRASH_ARENA_ID = 'launch-silo'
+export const CRASH_ARENA_STORAGE_KEY = 'painbet.crash.arena.v2'
+export const DEFAULT_CRASH_ARENA_ID = 'stunt-ramp'
 
 export const CRASH_ARENAS: CrashArena[] = [
+  {
+    id: 'stunt-ramp',
+    title: 'Stunt Ramp',
+    short: 'RAMP',
+    imageSrc: publicUrl('assets/crash/crash-arena-ramp.webp'),
+    accent: '#ff2d46',
+    accent2: '#00e5ff',
+    glow: 'rgba(255, 45, 70, 0.36)',
+    enabled: true,
+  },
   {
     id: 'launch-silo',
     title: 'Launch Silo',

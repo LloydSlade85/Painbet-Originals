@@ -47,6 +47,11 @@
   --arena-accent-2: #00e5ff;
   --arena-glow: rgba(0, 229, 255, 0.3);
 }
+.app-shell[data-arena='stunt-ramp'] {
+  --arena-accent: #ff2d46;
+  --arena-accent-2: #00e5ff;
+  --arena-glow: rgba(255, 45, 70, 0.36);
+}
 .app-shell[data-arena='launch-silo'] {
   --arena-accent: #ff2d46;
   --arena-accent-2: #ff9a1f;

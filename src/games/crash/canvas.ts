@@ -1,3 +1,4 @@
+import { publicUrl } from '../../shell/publicUrl.ts'
 import { CRASH_COUNTDOWN_MS, crashTier, rawMultiplierAt, type CrashTier } from './math.ts'
 import type { CrashPhase } from './state.ts'
 
@@ -18,6 +19,7 @@ interface Particle {
   maxLife: number
   color: string
   shard?: boolean
+  smoke?: boolean
   rot?: number
   vrot?: number
 }
@@ -44,26 +46,26 @@ const TIER_COLORS: Record<CrashTier, { stroke: string; glow: string; fillTop: st
   low: {
     stroke: '#00e5ff',
     glow: 'rgba(0, 229, 255, 0.55)',
-    fillTop: 'rgba(0, 229, 255, 0.24)',
+    fillTop: 'rgba(0, 229, 255, 0.22)',
     flame: '#7af6ff',
   },
   mid: {
     stroke: '#22f59b',
     glow: 'rgba(34, 245, 155, 0.6)',
-    fillTop: 'rgba(34, 245, 155, 0.26)',
+    fillTop: 'rgba(34, 245, 155, 0.24)',
     flame: '#9affd1',
   },
   high: {
     stroke: '#ff9a1f',
     glow: 'rgba(255, 154, 31, 0.65)',
-    fillTop: 'rgba(255, 154, 31, 0.28)',
+    fillTop: 'rgba(255, 154, 31, 0.26)',
     flame: '#ffe184',
   },
   moon: {
-    stroke: '#ff3b5c',
-    glow: 'rgba(255, 59, 92, 0.72)',
-    fillTop: 'rgba(255, 59, 92, 0.30)',
-    flame: '#ff8fe0',
+    stroke: '#ff2d46',
+    glow: 'rgba(255, 45, 70, 0.78)',
+    fillTop: 'rgba(255, 45, 70, 0.30)',
+    flame: '#ff8a9a',
   },
 }
 
@@ -83,16 +85,35 @@ export class CrashStageCanvas {
   private flashColor = '#ff2d46'
   private crossedMilestones = new Set<number>()
   private lastPhase: CrashPhase = 'waiting'
-  private accent = '#ff9a1f'
+  private accent = '#ff2d46'
   private lastTipX = 0
   private lastTipY = 0
+  private crashStartMs = 0
   private resizeObserver: ResizeObserver | null = null
+
+  private flySprite: HTMLImageElement
+  private wreckSprite: HTMLImageElement
+  private flyReady = false
+  private wreckReady = false
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas
     const ctx = canvas.getContext('2d')
     if (!ctx) throw new Error('2D canvas unavailable')
     this.ctx = ctx
+
+    this.flySprite = new Image()
+    this.flySprite.onload = () => {
+      this.flyReady = true
+    }
+    this.flySprite.src = publicUrl('assets/crash/ambulance-fly.png')
+
+    this.wreckSprite = new Image()
+    this.wreckSprite.onload = () => {
+      this.wreckReady = true
+    }
+    this.wreckSprite.src = publicUrl('assets/crash/ambulance-wreck.png')
+
     this.resize()
     if (typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver(() => this.resize())
@@ -125,20 +146,20 @@ export class CrashStageCanvas {
     this.shockwaves.push({
       x,
       y,
-      radius: 8,
-      maxRadius: Math.min(this.width, this.height) * 0.32,
+      radius: 10,
+      maxRadius: Math.min(this.width, this.height) * 0.34,
       alpha: 0.85,
       color: '#22f59b',
     })
-    for (let i = 0; i < 26; i += 1) {
-      const ang = (Math.PI * 2 * i) / 26 + (Math.random() - 0.5) * 0.25
-      const spd = 70 + Math.random() * 190
+    for (let i = 0; i < 28; i += 1) {
+      const ang = (Math.PI * 2 * i) / 28 + (Math.random() - 0.5) * 0.25
+      const spd = 75 + Math.random() * 195
       this.particles.push({
         x,
         y,
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd,
-        size: 2 + Math.random() * 3.5,
+        size: 2.2 + Math.random() * 3.5,
         alpha: 1,
         life: 0,
         maxLife: 0.45 + Math.random() * 0.35,
@@ -147,45 +168,64 @@ export class CrashStageCanvas {
     }
   }
 
-  triggerCrashExplosion(x: number, y: number): void {
-    this.shakeIntensity = 12
+  triggerCrashExplosion(x: number, y: number, nowMs: number): void {
+    this.crashStartMs = nowMs
+    this.shakeIntensity = 15
     this.flashColor = '#ff2d46'
-    this.flashAlpha = 0.42
+    this.flashAlpha = 0.46
     this.shockwaves.push(
       {
         x,
         y,
-        radius: 10,
-        maxRadius: Math.min(this.width, this.height) * 0.52,
+        radius: 12,
+        maxRadius: Math.min(this.width, this.height) * 0.56,
         alpha: 0.95,
-        color: '#ff3b5c',
+        color: '#ff2d46',
       },
       {
         x,
         y,
-        radius: 4,
-        maxRadius: Math.min(this.width, this.height) * 0.34,
-        alpha: 0.85,
+        radius: 6,
+        maxRadius: Math.min(this.width, this.height) * 0.38,
+        alpha: 0.88,
         color: '#ff9a1f',
       },
     )
-    for (let i = 0; i < 48; i += 1) {
+    // Fire & debris shards
+    for (let i = 0; i < 54; i += 1) {
       const ang = Math.random() * Math.PI * 2
-      const spd = 60 + Math.random() * 290
+      const spd = 65 + Math.random() * 310
       const isShard = i % 3 === 0
       this.particles.push({
         x,
         y,
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd,
-        size: isShard ? 4 + Math.random() * 6 : 2 + Math.random() * 4,
+        size: isShard ? 4.5 + Math.random() * 6.5 : 2.5 + Math.random() * 4.5,
         alpha: 1,
         life: 0,
-        maxLife: 0.55 + Math.random() * 0.6,
-        color: i % 4 === 0 ? '#fff2b2' : i % 2 === 0 ? '#ff3b5c' : '#ff9a1f',
+        maxLife: 0.55 + Math.random() * 0.65,
+        color: i % 4 === 0 ? '#fff2b2' : i % 2 === 0 ? '#ff2d46' : '#ff9a1f',
         shard: isShard,
         rot: Math.random() * Math.PI * 2,
-        vrot: (Math.random() - 0.5) * 12,
+        vrot: (Math.random() - 0.5) * 14,
+      })
+    }
+    // Cartoon smoke puffs
+    for (let i = 0; i < 16; i += 1) {
+      const ang = Math.random() * Math.PI * 2
+      const spd = 25 + Math.random() * 90
+      this.particles.push({
+        x: x + (Math.random() - 0.5) * 24,
+        y: y + (Math.random() - 0.5) * 18,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 28,
+        size: 14 + Math.random() * 20,
+        alpha: 0.65,
+        life: 0,
+        maxLife: 0.85 + Math.random() * 0.65,
+        color: i % 3 === 0 ? '#3a424d' : '#1b212a',
+        smoke: true,
       })
     }
   }
@@ -204,10 +244,17 @@ export class CrashStageCanvas {
     ctx.scale(this.dpr, this.dpr)
     ctx.clearRect(0, 0, W, H)
 
-    // Subtle dark stage vignette so neon curve & multiplier always pop against any arena art
-    const vig = ctx.createRadialGradient(W * 0.5, H * 0.45, Math.min(W, H) * 0.14, W * 0.5, H * 0.5, Math.max(W, H) * 0.72)
-    vig.addColorStop(0, 'rgba(6, 10, 16, 0.28)')
-    vig.addColorStop(1, 'rgba(5, 8, 13, 0.74)')
+    // Subtle dark stage vignette so neon curve, ambulance & multiplier always pop
+    const vig = ctx.createRadialGradient(
+      W * 0.5,
+      H * 0.42,
+      Math.min(W, H) * 0.16,
+      W * 0.5,
+      H * 0.5,
+      Math.max(W, H) * 0.74,
+    )
+    vig.addColorStop(0, 'rgba(6, 10, 16, 0.18)')
+    vig.addColorStop(1, 'rgba(5, 8, 13, 0.66)')
     ctx.fillStyle = vig
     ctx.fillRect(0, 0, W, H)
 
@@ -216,15 +263,15 @@ export class CrashStageCanvas {
       const sx = (Math.random() - 0.5) * this.shakeIntensity
       const sy = (Math.random() - 0.5) * this.shakeIntensity
       ctx.translate(sx, sy)
-      this.shakeIntensity *= Math.pow(0.04, dt)
+      this.shakeIntensity *= Math.pow(0.035, dt)
     } else {
       this.shakeIntensity = 0
     }
 
     // Dynamic chart bounds
     const padL = Math.max(44, Math.round(W * 0.075))
-    const padR = Math.max(24, Math.round(W * 0.06))
-    const padT = Math.max(36, Math.round(H * 0.12))
+    const padR = Math.max(36, Math.round(W * 0.085))
+    const padT = Math.max(40, Math.round(H * 0.14))
     const padB = Math.max(30, Math.round(H * 0.12))
     const plotW = Math.max(100, W - padL - padR)
     const plotH = Math.max(80, H - padT - padB)
@@ -232,49 +279,54 @@ export class CrashStageCanvas {
     const elapsedSec = Math.max(0, state.elapsedMs) / 1000
     const liveMult = state.phase === 'waiting' ? 1 : Math.max(1, state.multiplier)
     const maxSec = Math.max(8, elapsedSec * 1.18)
-    const maxMult = Math.max(2.2, liveMult * 1.22)
+    const maxMult = Math.max(2.2, liveMult * 1.24)
 
     const xOf = (sec: number): number => padL + Math.min(1, sec / maxSec) * plotW
     const yOf = (mult: number): number => {
-      // Smoothly blend linear (for 1x-2.2x readability) and log scaling for moonshots
       const norm = Math.log(Math.max(1, mult)) / Math.log(Math.max(1.2, maxMult))
       return padT + plotH * (1 - Math.min(1, Math.max(0, norm)))
     }
 
-    // Draw adaptive grid
+    // Adaptive grid
     this.drawGrid(ctx, padL, padT, plotW, plotH, maxSec, maxMult, xOf, yOf)
 
     const tier = crashTier(liveMult)
-    const palette = state.phase === 'crashed'
-      ? { stroke: '#ff2d46', glow: 'rgba(255, 45, 70, 0.72)', fillTop: 'rgba(255, 45, 70, 0.24)', flame: '#ff7a8a' }
-      : TIER_COLORS[tier]
+    const palette =
+      state.phase === 'crashed'
+        ? { stroke: '#ff2d46', glow: 'rgba(255, 45, 70, 0.78)', fillTop: 'rgba(255, 45, 70, 0.24)', flame: '#ff7a8a' }
+        : TIER_COLORS[tier]
 
-    // Detect transitions for FX
+    // Sprite scale responsive to stage dimensions (crisp on both 360px mobile & 1280px desktop)
+    const spriteW = Math.min(185, Math.max(96, Math.round(Math.min(W * 0.22, H * 0.44))))
+
     if (state.phase === 'running' && this.lastPhase !== 'running') {
       this.crossedMilestones.clear()
     }
 
     if (state.phase === 'waiting') {
-      const launchX = xOf(0)
-      const launchY = yOf(1)
-      this.drawLaunchPad(ctx, launchX, launchY, nowMs, state.countdownMs)
-      this.drawCraft(ctx, launchX, launchY, -Math.PI / 4, palette, true, nowMs)
-      // Pre-ignition ember sparks
-      if (!state.reducedMotion && Math.random() < 0.45) {
+      const launchX = xOf(0) + spriteW * 0.34
+      const launchY = yOf(1) - spriteW * 0.14
+      const idleBob = state.reducedMotion ? 0 : Math.sin(nowMs / 160) * 2.2
+      this.lastTipX = launchX
+      this.lastTipY = launchY
+
+      this.drawLaunchPad(ctx, launchX - spriteW * 0.3, yOf(1), nowMs, state.countdownMs)
+      this.drawAmbulance(ctx, launchX, launchY + idleBob, -0.22, spriteW, palette, true, nowMs)
+
+      if (!state.reducedMotion && Math.random() < 0.55) {
         this.particles.push({
-          x: launchX - 6 + (Math.random() - 0.5) * 10,
-          y: launchY + 4,
-          vx: -20 + (Math.random() - 0.5) * 40,
-          vy: 12 + Math.random() * 28,
-          size: 1.8 + Math.random() * 2.2,
-          alpha: 0.85,
+          x: launchX - spriteW * 0.42,
+          y: launchY + spriteW * 0.1 + (Math.random() - 0.5) * 8,
+          vx: -35 - Math.random() * 55,
+          vy: 10 + Math.random() * 28,
+          size: 2 + Math.random() * 2.6,
+          alpha: 0.9,
           life: 0,
-          maxLife: 0.35 + Math.random() * 0.25,
-          color: this.accent,
+          maxLife: 0.32 + Math.random() * 0.22,
+          color: Math.random() < 0.5 ? '#ff9a1f' : '#ff2d46',
         })
       }
     } else {
-      // Sample smooth exponential curve
       const samples = 64
       const points: { x: number; y: number }[] = []
       const safeElapsed = Math.max(0.02, elapsedSec)
@@ -284,17 +336,17 @@ export class CrashStageCanvas {
         points.push({ x: xOf(s), y: yOf(m) })
       }
       const tip = points[points.length - 1]
+      const prev = points[Math.max(0, points.length - 4)]
+      const rawAngle = Math.atan2(tip.y - prev.y, tip.x - prev.x)
+      // Keep ambulance pitched dramatically upward while keeping PAIN.BET super legible
+      const craftAngle = Math.max(-0.52, Math.min(0.15, rawAngle * 0.65 - 0.08))
       this.lastTipX = tip.x
       this.lastTipY = tip.y
-      const prev = points[Math.max(0, points.length - 3)]
-      const angle = Math.atan2(tip.y - prev.y, tip.x - prev.x)
 
-      // Trigger crash explosion once on transition
       if (state.phase === 'crashed' && this.lastPhase === 'running') {
-        this.triggerCrashExplosion(tip.x, tip.y)
+        this.triggerCrashExplosion(tip.x, tip.y, nowMs)
       }
 
-      // Trigger milestone shockwaves during climb
       if (state.phase === 'running') {
         for (const ms of MILESTONES) {
           if (liveMult >= ms && !this.crossedMilestones.has(ms)) {
@@ -302,16 +354,16 @@ export class CrashStageCanvas {
             this.shockwaves.push({
               x: tip.x,
               y: tip.y,
-              radius: 6,
-              maxRadius: Math.min(W, H) * 0.26,
-              alpha: 0.78,
+              radius: 10,
+              maxRadius: Math.min(W, H) * 0.28,
+              alpha: 0.8,
               color: palette.stroke,
             })
           }
         }
       }
 
-      // Draw gradient area under curve
+      // Gradient fill under trajectory curve
       ctx.save()
       ctx.beginPath()
       ctx.moveTo(points[0].x, padT + plotH)
@@ -330,7 +382,6 @@ export class CrashStageCanvas {
       ctx.lineCap = 'round'
       ctx.lineJoin = 'round'
 
-      // Outer bloom
       ctx.beginPath()
       for (let i = 0; i < points.length; i += 1) {
         if (i === 0) ctx.moveTo(points[i].x, points[i].y)
@@ -342,77 +393,79 @@ export class CrashStageCanvas {
       ctx.shadowBlur = 18
       ctx.stroke()
 
-      // Main neon stroke
       ctx.shadowBlur = 8
       ctx.strokeStyle = palette.stroke
       ctx.lineWidth = 4
       ctx.stroke()
 
-      // White-hot core
       ctx.shadowBlur = 0
       ctx.strokeStyle = state.phase === 'crashed' ? '#ffd0d8' : '#ffffff'
       ctx.lineWidth = 1.6
       ctx.stroke()
       ctx.restore()
 
-      // Draw cash-out markers on the curve
+      // Cash-out markers
       for (const marker of state.markers) {
         const mx = xOf(marker.elapsedMs / 1000)
         const my = yOf(marker.multiplier)
         this.drawCashOutMarker(ctx, mx, my, marker.label)
       }
 
-      // Draw hero rocket craft while running
       if (state.phase === 'running') {
-        this.drawCraft(ctx, tip.x, tip.y, angle, palette, false, nowMs)
+        this.drawAmbulance(ctx, tip.x, tip.y, craftAngle, spriteW, palette, false, nowMs)
+
+        // Blazing rocket booster exhaust particles from rear bumper
         if (!state.reducedMotion) {
-          const emitCount = liveMult >= 10 ? 3 : liveMult >= 5 ? 2 : 1
+          const rearX = tip.x - Math.cos(craftAngle) * (spriteW * 0.44)
+          const rearY = tip.y - Math.sin(craftAngle) * (spriteW * 0.44) + spriteW * 0.05
+          const emitCount = liveMult >= 10 ? 4 : liveMult >= 5 ? 3 : 2
           for (let i = 0; i < emitCount; i += 1) {
-            const spread = (Math.random() - 0.5) * 0.55
-            const backAng = angle + Math.PI + spread
-            const spd = 55 + Math.random() * 115
+            const spread = (Math.random() - 0.5) * 0.52
+            const backAng = craftAngle + Math.PI + spread
+            const spd = 70 + Math.random() * 145
             this.particles.push({
-              x: tip.x - Math.cos(angle) * 14,
-              y: tip.y - Math.sin(angle) * 14,
+              x: rearX + (Math.random() - 0.5) * 6,
+              y: rearY + (Math.random() - 0.5) * 6,
               vx: Math.cos(backAng) * spd,
               vy: Math.sin(backAng) * spd,
-              size: 2 + Math.random() * 3.2,
-              alpha: 0.92,
+              size: 2.2 + Math.random() * 3.8,
+              alpha: 0.95,
               life: 0,
-              maxLife: 0.25 + Math.random() * 0.28,
-              color: i === 0 ? palette.flame : palette.stroke,
+              maxLife: 0.24 + Math.random() * 0.28,
+              color: i === 0 ? '#fff2b2' : i === 1 ? '#ff9a1f' : palette.stroke,
             })
           }
         }
       } else {
-        // Crashed X-impact ring at tip
-        ctx.save()
-        ctx.strokeStyle = '#ff3b5c'
-        ctx.lineWidth = 3
-        ctx.shadowColor = '#ff2d46'
-        ctx.shadowBlur = 14
-        ctx.beginPath()
-        ctx.arc(tip.x, tip.y, 11, 0, Math.PI * 2)
-        ctx.stroke()
-        ctx.beginPath()
-        ctx.moveTo(tip.x - 6, tip.y - 6)
-        ctx.lineTo(tip.x + 6, tip.y + 6)
-        ctx.moveTo(tip.x + 6, tip.y - 6)
-        ctx.lineTo(tip.x - 6, tip.y + 6)
-        ctx.stroke()
-        ctx.restore()
+        // Smashed PAIN.BET Ambulance wreck recoiling/tumbling at crash point!
+        const crashAge = Math.max(0, (nowMs - this.crashStartMs) / 1000)
+        const dropY = Math.min(34, crashAge * 24 + 0.5 * 45 * Math.min(0.6, crashAge) ** 2)
+        const tumble = state.reducedMotion ? 0.18 : Math.min(0.32, 0.14 + crashAge * 0.22)
+        this.drawWreck(ctx, tip.x, tip.y + dropY, tumble, spriteW, nowMs)
+
+        // Continuous rising engine smoke from wrecked hood
+        if (!state.reducedMotion && Math.random() < 0.42) {
+          this.particles.push({
+            x: tip.x + spriteW * 0.22 + (Math.random() - 0.5) * 14,
+            y: tip.y + dropY - spriteW * 0.08,
+            vx: (Math.random() - 0.5) * 24,
+            vy: -35 - Math.random() * 35,
+            size: 8 + Math.random() * 12,
+            alpha: 0.5,
+            life: 0,
+            maxLife: 0.75 + Math.random() * 0.45,
+            color: Math.random() < 0.28 ? '#ff5c38' : '#2a313b',
+            smoke: true,
+          })
+        }
       }
     }
 
     this.lastPhase = state.phase
 
-    // Update & render shockwaves
     this.updateShockwaves(ctx, dt)
-
-    // Update & render particles
     this.updateParticles(ctx, dt)
 
-    // Screen flash
     if (this.flashAlpha > 0.01) {
       ctx.save()
       ctx.fillStyle = this.flashColor
@@ -446,6 +499,132 @@ export class CrashStageCanvas {
     this.shockwaves = []
   }
 
+  private drawAmbulance(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    angle: number,
+    spriteW: number,
+    palette: { stroke: string; glow: string; flame: string },
+    idle: boolean,
+    nowMs: number,
+  ): void {
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate(angle)
+
+    // Twin rear rocket thruster flames behind the ambulance rear nozzles
+    const flicker = 0.8 + 0.35 * Math.sin(nowMs / 32)
+    const flameLen = (idle ? spriteW * 0.22 : spriteW * 0.48) * flicker
+    const rearX = -spriteW * 0.42
+    for (const fy of [-spriteW * 0.02, spriteW * 0.06]) {
+      const fGrad = ctx.createLinearGradient(rearX, fy, rearX - flameLen, fy)
+      fGrad.addColorStop(0, '#ffffff')
+      fGrad.addColorStop(0.28, '#ffe066')
+      fGrad.addColorStop(0.65, '#ff5722')
+      fGrad.addColorStop(1, 'rgba(255, 45, 70, 0)')
+      ctx.fillStyle = fGrad
+      ctx.beginPath()
+      ctx.moveTo(rearX + 4, fy - spriteW * 0.055)
+      ctx.lineTo(rearX - flameLen, fy)
+      ctx.lineTo(rearX + 4, fy + spriteW * 0.055)
+      ctx.closePath()
+      ctx.fill()
+    }
+
+    if (this.flyReady && this.flySprite.naturalWidth > 0) {
+      const aspect = this.flySprite.naturalHeight / this.flySprite.naturalWidth
+      const w = spriteW
+      const h = w * aspect
+
+      // Subtle arena/tier backlight halo
+      ctx.save()
+      ctx.shadowColor = palette.stroke
+      ctx.shadowBlur = 16
+      ctx.drawImage(this.flySprite, -w * 0.5, -h * 0.56, w, h)
+      ctx.restore()
+
+      // Flashing alternating red & cyan roof siren glow!
+      const sirenPhase = Math.sin(nowMs / 90)
+      const redAlpha = Math.max(0.15, 0.5 + 0.5 * sirenPhase)
+      const cyanAlpha = Math.max(0.15, 0.5 - 0.5 * sirenPhase)
+
+      const redX = -w * 0.02
+      const cyanX = w * 0.06
+      const roofY = -h * 0.42
+
+      const rGlow = ctx.createRadialGradient(redX, roofY, 2, redX, roofY, w * 0.28)
+      rGlow.addColorStop(0, `rgba(255, 45, 70, ${(0.75 * redAlpha).toFixed(2)})`)
+      rGlow.addColorStop(1, 'rgba(255, 45, 70, 0)')
+      ctx.fillStyle = rGlow
+      ctx.beginPath()
+      ctx.arc(redX, roofY, w * 0.28, 0, Math.PI * 2)
+      ctx.fill()
+
+      const cGlow = ctx.createRadialGradient(cyanX, roofY, 2, cyanX, roofY, w * 0.28)
+      cGlow.addColorStop(0, `rgba(0, 229, 255, ${(0.75 * cyanAlpha).toFixed(2)})`)
+      cGlow.addColorStop(1, 'rgba(0, 229, 255, 0)')
+      ctx.fillStyle = cGlow
+      ctx.beginPath()
+      ctx.arc(cyanX, roofY, w * 0.28, 0, Math.PI * 2)
+      ctx.fill()
+    } else {
+      // Crisp vector fallback while PNG loads
+      ctx.fillStyle = '#f3f7fb'
+      ctx.strokeStyle = '#0c1219'
+      ctx.lineWidth = 2
+      ctx.beginPath()
+      ctx.roundRect(-24, -12, 48, 22, 5)
+      ctx.fill()
+      ctx.stroke()
+      ctx.fillStyle = '#ff2d46'
+      ctx.fillRect(-22, -4, 44, 6)
+    }
+
+    ctx.restore()
+  }
+
+  private drawWreck(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    angle: number,
+    spriteW: number,
+    nowMs: number,
+  ): void {
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.rotate(angle)
+
+    // Fiery crimson glow behind the smashed ambulance
+    const pulse = 0.65 + 0.35 * Math.sin(nowMs / 85)
+    const fireGlow = ctx.createRadialGradient(0, 0, 8, 0, 0, spriteW * 0.62)
+    fireGlow.addColorStop(0, `rgba(255, 90, 30, ${(0.55 * pulse).toFixed(2)})`)
+    fireGlow.addColorStop(0.5, `rgba(255, 45, 70, ${(0.28 * pulse).toFixed(2)})`)
+    fireGlow.addColorStop(1, 'rgba(255, 45, 70, 0)')
+    ctx.fillStyle = fireGlow
+    ctx.beginPath()
+    ctx.arc(0, 0, spriteW * 0.62, 0, Math.PI * 2)
+    ctx.fill()
+
+    if (this.wreckReady && this.wreckSprite.naturalWidth > 0) {
+      const aspect = this.wreckSprite.naturalHeight / this.wreckSprite.naturalWidth
+      const w = spriteW * 1.04
+      const h = w * aspect
+      ctx.shadowColor = '#ff2d46'
+      ctx.shadowBlur = 14
+      ctx.drawImage(this.wreckSprite, -w * 0.5, -h * 0.52, w, h)
+    } else {
+      ctx.strokeStyle = '#ff2d46'
+      ctx.lineWidth = 3
+      ctx.beginPath()
+      ctx.arc(0, 0, 14, 0, Math.PI * 2)
+      ctx.stroke()
+    }
+
+    ctx.restore()
+  }
+
   private drawGrid(
     ctx: CanvasRenderingContext2D,
     padL: number,
@@ -461,7 +640,6 @@ export class CrashStageCanvas {
     ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, monospace'
     ctx.textBaseline = 'middle'
 
-    // Pick nice multiplier ticks
     const candidates = [1, 1.5, 2, 3, 5, 10, 20, 50, 100, 250, 500, 1000, 5000]
     const visible = candidates.filter((m) => m <= maxMult * 0.98)
     const step = Math.max(1, Math.ceil(visible.length / 5))
@@ -469,7 +647,7 @@ export class CrashStageCanvas {
 
     for (const m of ticks) {
       const y = yOf(m)
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)'
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)'
       ctx.lineWidth = 1
       ctx.setLineDash([3, 5])
       ctx.beginPath()
@@ -483,24 +661,22 @@ export class CrashStageCanvas {
       ctx.fillText(`${m >= 10 ? m.toFixed(0) : m.toFixed(1)}x`, padL - 8, y)
     }
 
-    // Time ticks along bottom
     const timeStep = maxSec <= 10 ? 2 : maxSec <= 25 ? 5 : maxSec <= 60 ? 10 : 20
     ctx.textAlign = 'center'
     for (let s = 0; s <= maxSec; s += timeStep) {
       const x = xOf(s)
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)'
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)'
       ctx.lineWidth = 1
       ctx.beginPath()
       ctx.moveTo(x, padT)
       ctx.lineTo(x, padT + plotH)
       ctx.stroke()
 
-      ctx.fillStyle = 'rgba(180, 202, 224, 0.6)'
+      ctx.fillStyle = 'rgba(180, 202, 224, 0.62)'
       ctx.fillText(`${s}s`, x, padT + plotH + 14)
     }
 
-    // Axis baseline
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)'
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)'
     ctx.lineWidth = 1.2
     ctx.beginPath()
     ctx.moveTo(padL, padT)
@@ -517,87 +693,17 @@ export class CrashStageCanvas {
     nowMs: number,
     countdownMs: number,
   ): void {
-    const pulse = 0.5 + 0.5 * Math.sin(nowMs / 180)
+    const pulse = 0.5 + 0.5 * Math.sin(nowMs / 170)
     const urgency = countdownMs < 1500 ? 1.35 : 1
     ctx.save()
-    const glow = ctx.createRadialGradient(x, y, 2, x, y, 36 * urgency)
+    const glow = ctx.createRadialGradient(x, y, 2, x, y, 42 * urgency)
     glow.addColorStop(0, this.accent)
     glow.addColorStop(1, 'rgba(0,0,0,0)')
-    ctx.globalAlpha = 0.28 + pulse * 0.22
+    ctx.globalAlpha = 0.25 + pulse * 0.2
     ctx.fillStyle = glow
     ctx.beginPath()
-    ctx.arc(x, y, 36 * urgency, 0, Math.PI * 2)
+    ctx.arc(x, y, 42 * urgency, 0, Math.PI * 2)
     ctx.fill()
-    ctx.restore()
-  }
-
-  private drawCraft(
-    ctx: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-    angle: number,
-    palette: { stroke: string; glow: string; flame: string },
-    idle: boolean,
-    nowMs: number,
-  ): void {
-    ctx.save()
-    ctx.translate(x, y)
-    ctx.rotate(angle)
-
-    const flicker = 0.8 + 0.4 * Math.sin(nowMs / 35)
-    const flameLen = (idle ? 14 : 26) * flicker
-
-    // Thruster flame cone
-    const fGrad = ctx.createLinearGradient(-10, 0, -10 - flameLen, 0)
-    fGrad.addColorStop(0, '#ffffff')
-    fGrad.addColorStop(0.35, palette.flame)
-    fGrad.addColorStop(1, 'rgba(255, 60, 0, 0)')
-    ctx.fillStyle = fGrad
-    ctx.beginPath()
-    ctx.moveTo(-10, -5)
-    ctx.lineTo(-10 - flameLen, 0)
-    ctx.lineTo(-10, 5)
-    ctx.closePath()
-    ctx.fill()
-
-    // Rocket fins
-    ctx.fillStyle = palette.stroke
-    ctx.beginPath()
-    ctx.moveTo(-10, -6)
-    ctx.lineTo(-16, -12)
-    ctx.lineTo(-4, -6)
-    ctx.closePath()
-    ctx.fill()
-    ctx.beginPath()
-    ctx.moveTo(-10, 6)
-    ctx.lineTo(-16, 12)
-    ctx.lineTo(-4, 6)
-    ctx.closePath()
-    ctx.fill()
-
-    // Sleek interceptor fuselage
-    ctx.shadowColor = palette.stroke
-    ctx.shadowBlur = 14
-    ctx.fillStyle = '#f3f7fb'
-    ctx.strokeStyle = '#0c1219'
-    ctx.lineWidth = 2
-    ctx.beginPath()
-    ctx.moveTo(18, 0)
-    ctx.quadraticCurveTo(8, -8, -11, -6)
-    ctx.lineTo(-13, 0)
-    ctx.lineTo(-11, 6)
-    ctx.quadraticCurveTo(8, 8, 18, 0)
-    ctx.closePath()
-    ctx.fill()
-    ctx.stroke()
-
-    // Neon cockpit canopy
-    ctx.shadowBlur = 6
-    ctx.fillStyle = palette.stroke
-    ctx.beginPath()
-    ctx.ellipse(4, 0, 5.2, 2.8, 0, 0, Math.PI * 2)
-    ctx.fill()
-
     ctx.restore()
   }
 
@@ -663,12 +769,13 @@ export class CrashStageCanvas {
       }
       p.x += p.vx * dt
       p.y += p.vy * dt
-      p.vx *= Math.pow(0.25, dt)
-      p.vy *= Math.pow(0.25, dt)
+      p.vx *= Math.pow(p.smoke ? 0.45 : 0.25, dt)
+      p.vy *= Math.pow(p.smoke ? 0.55 : 0.25, dt)
       if (p.shard && p.rot !== undefined && p.vrot !== undefined) {
         p.rot += p.vrot * dt
       }
-      const alpha = p.alpha * (1 - p.life / p.maxLife)
+      const progress = p.life / p.maxLife
+      const alpha = p.alpha * (1 - progress)
       ctx.save()
       ctx.globalAlpha = Math.max(0, alpha)
       ctx.fillStyle = p.color
@@ -676,9 +783,13 @@ export class CrashStageCanvas {
         ctx.translate(p.x, p.y)
         ctx.rotate(p.rot)
         ctx.fillRect(-p.size / 2, -p.size * 0.35, p.size, p.size * 0.7)
+      } else if (p.smoke) {
+        ctx.beginPath()
+        ctx.arc(p.x, p.y, p.size * (0.7 + progress * 0.9), 0, Math.PI * 2)
+        ctx.fill()
       } else {
         ctx.beginPath()
-        ctx.arc(p.x, p.y, p.size * (1 - (p.life / p.maxLife) * 0.5), 0, Math.PI * 2)
+        ctx.arc(p.x, p.y, p.size * (1 - progress * 0.5), 0, Math.PI * 2)
         ctx.fill()
       }
       ctx.restore()
