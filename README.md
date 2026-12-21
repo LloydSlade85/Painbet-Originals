@@ -1,8 +1,8 @@
 # Pain.bet Core Originals
 
-Lobby hub plus the live Originals built so far: **Operation**, **Dice**, **Limbo**, **Plinko**, **CODE RED**, **My Sick Buffalo**, **Muay Thai**, and **Coin Flip**. `/` opens the hub. `?game=operation`, `?game=dice`, `?game=limbo`, `?game=plinko`, `?game=code-red`, `?game=my-sick-buffalo`, `?game=muay-thai`, and `?game=coin-flip` deep-link straight into a game.
+Lobby hub plus the live Originals built so far: **Operation**, **Dice**, **Limbo**, **Plinko**, **CODE RED**, **My Sick Buffalo**, **Muay Thai**, **Coin Flip**, and **Crash**. `/` opens the hub. `?game=operation`, `?game=dice`, `?game=limbo`, `?game=plinko`, `?game=code-red`, `?game=my-sick-buffalo`, `?game=muay-thai`, `?game=coin-flip`, and `?game=crash` deep-link straight into a game.
 
-The remaining titles (Wheel, Mines, HiLo, Keno, Baccarat, Crash) appear as Coming Soon cards and can plug into the same repo as they ship.
+The remaining titles (Wheel, Mines, HiLo, Keno, Baccarat) appear as Coming Soon cards and can plug into the same repo as they ship.
 
 ## Stack
 
@@ -44,6 +44,13 @@ npm run build
 - Symmetric multiplier tables are calibrated so `sum(P(k) * mult[k])` matches the active RTP preset
 - RTP presets: 96 / 97 / 98 / 99 (default 99)
 
+## Crash math
+
+- Crash point: `floor(100 * (rtp/100) / (1 - U)) / 100` from HMAC-SHA256 float `U`, clamped `1.00×` … `1,000,000×`
+- Instant 1.00× bust probability equals the house edge
+- Dual bets with optional auto cash-out; payout `Bet × Cashout` up to 100,000 COIN
+- RTP presets: 96 / 97 / 98 / 99 (default 99)
+
 ## Stage art
 
 Dice arenas live in `public/assets/stages/`: Obsidian Pit, Pain Ward, High-Roller Vault, and Biohazard Lab. The default is Pain Ward, which plays a looping `public/arenas/dice-arena-ward.mp4` plate over the still fallback.
@@ -61,4 +68,5 @@ Dice rules sit on the arena: drag the green/red Win/Lose bar, read the live `WIN
 - `src/games/dice/` — Dice math + stage plugin
 - `src/games/limbo/` — Limbo math + stage plugin
 - `src/games/plinko/` — Plinko math + canvas stage plugin
+- `src/games/crash/` — Crash math, 60fps canvas, arenas, and procedural audio
 - Multi-step games share `startRound` / `stepRound` / `cashOut` with a hard Step 0 cashout lock

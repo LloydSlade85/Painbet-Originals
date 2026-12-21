@@ -8,6 +8,7 @@ export type HubRoute =
   | 'my-sick-buffalo'
   | 'muay-thai'
   | 'coin-flip'
+  | 'crash'
 export type PlayableGameId = 'dice' | 'limbo' | 'plinko' | 'coin-flip'
 export type EmbedGameId = 'operation' | 'code-red' | 'my-sick-buffalo'
 
@@ -23,6 +24,7 @@ const ROUTES: HubRoute[] = [
   'my-sick-buffalo',
   'muay-thai',
   'coin-flip',
+  'crash',
 ]
 
 export function isPlayableGame(id: string | null | undefined): id is PlayableGameId {
@@ -71,7 +73,8 @@ export function writeGameUrl(gameId: PlayableGameId): void {
     url.hash === '#operation' ||
     url.hash === '#code-red' ||
     url.hash === '#my-sick-buffalo' ||
-    url.hash === '#muay-thai'
+    url.hash === '#muay-thai' ||
+    url.hash === '#crash'
   ) {
     url.hash = ''
   }

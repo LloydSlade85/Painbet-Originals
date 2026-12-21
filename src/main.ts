@@ -3,6 +3,7 @@ import { bootApp } from './shell/app.ts'
 import { bootLobby } from './shell/lobby.ts'
 import { bootCodeRed, bootMySickBuffalo, bootOperation } from './shell/operationEmbed.ts'
 import { bootMuayThai } from './shell/muayThaiApp.ts'
+import { bootCrash } from './shell/crashApp.ts'
 import { isPlayableGame, readRoute } from './shell/gameUrl.ts'
 
 const root = document.querySelector<HTMLDivElement>('#app')
@@ -21,6 +22,11 @@ if (route === 'lobby') {
   void bootMuayThai(root).catch((error: unknown) => {
     console.error(error)
     root.textContent = error instanceof Error ? error.message : 'Failed to boot Muay Thai'
+  })
+} else if (route === 'crash') {
+  void bootCrash(root).catch((error: unknown) => {
+    console.error(error)
+    root.textContent = error instanceof Error ? error.message : 'Failed to boot Crash'
   })
 } else if (isPlayableGame(route)) {
   void bootApp(root).catch((error: unknown) => {

@@ -80,6 +80,34 @@ export function howToPlayGuide(gameId: GameId, rtp: RtpPreset): HowToPlayGuide {
     }
   }
 
+  if (gameId === 'crash') {
+    return {
+      gameId,
+      title: 'How to Play Crash',
+      steps: [
+        {
+          n: 1,
+          title: 'Place your bet',
+          body: 'Set Bet 1 and/or Bet 2 with an optional Auto Cashout multiplier, or turn on Auto mode.',
+        },
+        {
+          n: 2,
+          title: 'Ride the curve',
+          body: 'The multiplier climbs from 1.00× upward. Tap CASH OUT at any moment before the craft crashes.',
+        },
+        {
+          n: 3,
+          title: 'Beat the crash point',
+          body: 'Cashing out before the crash pays Bet × Multiplier (up to 100,000 COIN). Waiting past the crash loses the stake.',
+        },
+      ],
+      rtpLabel,
+      houseEdgeLabel,
+      fairness:
+        'Each round uses HMAC-SHA256(serverSeed, clientSeed:nonce:0). Crash point = floor(100 × RTP / (1 − U)) / 100, min 1.00×.',
+    }
+  }
+
   if (gameId === 'muay-thai') {
     return {
       gameId,

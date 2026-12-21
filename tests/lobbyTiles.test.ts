@@ -10,6 +10,7 @@ const TILES = [
   'my-sick-buffalo',
   'muay-thai',
   'coin-flip',
+  'crash',
 ] as const
 
 const tileUrls = import.meta.glob('../public/tiles/tile-*.{mp4,jpg}', {
@@ -34,6 +35,7 @@ describe('hub animated tiles', () => {
     expect(lobbySource).toContain("id: 'operation'")
     expect(lobbySource).toContain("id: 'muay-thai'")
     expect(lobbySource).toContain("id: 'coin-flip'")
+    expect(lobbySource).toContain("id: 'crash'")
     expect(lobbySource).toContain('?v=20261219op2')
     expect(lobbySource).toContain('punch: true')
   })
