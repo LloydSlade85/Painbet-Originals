@@ -4,6 +4,7 @@ import {
   RAMP_LIP_UV,
   RAMP_START_UV,
   computeAmbulancePose,
+  computeCameraState,
   coverImageToCanvas,
 } from '../src/games/crash/ramp.ts'
 
@@ -55,5 +56,25 @@ describe('Crash Stunt Ramp two-phase takeoff physics', () => {
     expect(inSkyCruise.x).toBeGreaterThan(atLip.x)
     expect(inSkyCruise.y).toBeLessThan(atLip.y)
     expect(RAMP_START_UV.u).toBeLessThan(RAMP_LIP_UV.u)
+  })
+
+  it('keeps camera anchored on ramp in Phase 1 and smoothly scrolls forward & upward in Phase 2', () => {
+    const cWait = computeCameraState('waiting', 0, 1.0, false)
+    const cRamp = computeCameraState('running', RAMP_DURATION_MS * 0.75, 1.14, false)
+    const cEarly = computeCameraState('running', RAMP_DURATION_MS + 1800, 1.45, false)
+    const cHigh = computeCameraState('running', RAMP_DURATION_MS + 10500, 3.2, false)
+
+    expect(cWait.cameraX).toBe(0)
+    expect(cWait.cameraY).toBe(0)
+    expect(cRamp.cameraX).toBe(0)
+    expect(cRamp.cameraY).toBe(0)
+
+    expect(cEarly.cameraX).toBeGreaterThan(250)
+    expect(cEarly.cameraY).toBeGreaterThan(90)
+    expect(cEarly.speedFactor).toBeGreaterThan(0.8)
+
+    expect(cHigh.cameraX).toBeGreaterThan(cEarly.cameraX * 4)
+    expect(cHigh.cameraY).toBeGreaterThan(cEarly.cameraY * 4)
+    expect(cHigh.altitude).toBeGreaterThan(cEarly.altitude)
   })
 })

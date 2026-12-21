@@ -3398,6 +3398,9 @@ body:has(.crash-shell) {
 .crash-stage-bg.is-active {
   opacity: 1;
 }
+.crash-stage.has-canvas-bg .crash-stage-bg {
+  opacity: 0 !important;
+}
 
 .crash-canvas {
   position: absolute;

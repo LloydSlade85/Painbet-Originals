@@ -1,6 +1,12 @@
 import { publicUrl } from '../../shell/publicUrl.ts'
 import { CRASH_COUNTDOWN_MS, crashTier, type CrashTier } from './math.ts'
-import { computeAmbulancePose, RAMP_DURATION_MS } from './ramp.ts'
+import {
+  computeAmbulancePose,
+  computeCameraState,
+  computeCoverRect,
+  RAMP_DURATION_MS,
+  type CameraState,
+} from './ramp.ts'
 import type { CrashPhase } from './state.ts'
 
 export interface CashOutMarker {
@@ -32,6 +38,30 @@ interface Shockwave {
   maxRadius: number
   alpha: number
   color: string
+}
+
+interface Star {
+  u: number
+  v: number
+  r: number
+  twinklePhase: number
+  tint: string
+}
+
+interface Building {
+  x: number
+  w: number
+  h: number
+  accent: string
+  seed: number
+}
+
+interface CloudBank {
+  u: number
+  v: number
+  rx: number
+  ry: number
+  alpha: number
 }
 
 export interface CrashRenderState {
@@ -71,6 +101,74 @@ const TIER_COLORS: Record<CrashTier, { stroke: string; glow: string; fillTop: st
 }
 
 const MILESTONES = [2, 5, 10, 25, 50, 100]
+const SKYLINE_SPAN = 1600
+
+function seededRand(seed: number): () => number {
+  let s = seed >>> 0
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0
+    return s / 4294967296
+  }
+}
+
+function lerpChannel(a: number, b: number, t: number): number {
+  return Math.round(a + (b - a) * Math.max(0, Math.min(1, t)))
+}
+
+function mixRgb(c1: [number, number, number], c2: [number, number, number], t: number): string {
+  return `rgb(${lerpChannel(c1[0], c2[0], t)}, ${lerpChannel(c1[1], c2[1], t)}, ${lerpChannel(c1[2], c2[2], t)})`
+}
+
+function buildStars(): Star[] {
+  const rand = seededRand(881723)
+  const tints = ['#ffffff', '#c7f5ff', '#ffd6e2', '#ffe9b8']
+  const list: Star[] = []
+  for (let i = 0; i < 85; i += 1) {
+    list.push({
+      u: rand(),
+      v: rand() * 0.92,
+      r: 0.7 + rand() * 1.6,
+      twinklePhase: rand() * Math.PI * 2,
+      tint: tints[Math.floor(rand() * tints.length)],
+    })
+  }
+  return list
+}
+
+function buildSkyline(): Building[] {
+  const rand = seededRand(40491)
+  const accents = ['#00e5ff', '#ff2d46', '#ff9a1f', '#ff4fd8']
+  const list: Building[] = []
+  let cursor = 0
+  while (cursor < SKYLINE_SPAN) {
+    const w = 28 + Math.floor(rand() * 48)
+    const h = 48 + Math.floor(rand() * 155)
+    list.push({
+      x: cursor,
+      w,
+      h,
+      accent: accents[Math.floor(rand() * accents.length)],
+      seed: Math.floor(rand() * 10000),
+    })
+    cursor += w + 4 + Math.floor(rand() * 14)
+  }
+  return list
+}
+
+function buildClouds(): CloudBank[] {
+  const rand = seededRand(99123)
+  const list: CloudBank[] = []
+  for (let i = 0; i < 14; i += 1) {
+    list.push({
+      u: rand(),
+      v: 0.08 + rand() * 0.78,
+      rx: 95 + rand() * 140,
+      ry: 28 + rand() * 42,
+      alpha: 0.14 + rand() * 0.18,
+    })
+  }
+  return list
+}
 
 export class CrashStageCanvas {
   private canvas: HTMLCanvasElement
@@ -97,8 +195,15 @@ export class CrashStageCanvas {
 
   private flySprite: HTMLImageElement
   private wreckSprite: HTMLImageElement
+  private rampBgImg: HTMLImageElement
+  private featheredRampCanvas: HTMLCanvasElement | null = null
   private flyReady = false
   private wreckReady = false
+  private rampBgReady = false
+
+  private stars: Star[] = buildStars()
+  private skyline: Building[] = buildSkyline()
+  private clouds: CloudBank[] = buildClouds()
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas
@@ -118,6 +223,14 @@ export class CrashStageCanvas {
     }
     this.wreckSprite.src = publicUrl('assets/crash/ambulance-wreck.png')
 
+    this.rampBgImg = new Image()
+    this.rampBgImg.onload = () => {
+      this.rampBgReady = true
+      this.featheredRampCanvas = this.buildFeatheredRamp(this.rampBgImg)
+      this.syncCanvasBgFlag()
+    }
+    this.rampBgImg.src = publicUrl('assets/crash/crash-arena-ramp.webp')
+
     this.resize()
     if (typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver(() => this.resize())
@@ -131,6 +244,7 @@ export class CrashStageCanvas {
 
   setArenaId(id: string): void {
     this.arenaId = id
+    this.syncCanvasBgFlag()
   }
 
   setOnLipLiftoff(cb: (() => void) | null): void {
@@ -283,19 +397,10 @@ export class CrashStageCanvas {
     ctx.scale(this.dpr, this.dpr)
     ctx.clearRect(0, 0, W, H)
 
-    // Subtle dark vignette keeping ramp & multiplier ultra-readable
-    const vig = ctx.createRadialGradient(
-      W * 0.5,
-      H * 0.42,
-      Math.min(W, H) * 0.16,
-      W * 0.5,
-      H * 0.5,
-      Math.max(W, H) * 0.74,
-    )
-    vig.addColorStop(0, 'rgba(6, 10, 16, 0.14)')
-    vig.addColorStop(1, 'rgba(5, 8, 13, 0.62)')
-    ctx.fillStyle = vig
-    ctx.fillRect(0, 0, W, H)
+    const isStuntRamp = this.arenaId === 'stunt-ramp'
+    const bgPosX = window.innerWidth <= 640 && isStuntRamp ? 0.30 : 0.5
+    const liveMult = state.phase === 'waiting' ? 1 : Math.max(1, state.multiplier)
+    const cam = computeCameraState(state.phase, state.elapsedMs, liveMult, state.reducedMotion)
 
     // Screen shake on crash
     if (this.shakeIntensity > 0.2 && !state.reducedMotion) {
@@ -307,6 +412,40 @@ export class CrashStageCanvas {
       this.shakeIntensity = 0
     }
 
+    // =========================================================================
+    // MOVING MULTI-LAYER PARALLAX BACKGROUND
+    // =========================================================================
+    if (isStuntRamp && this.rampBgReady) {
+      // Layer 1: Dynamic altitude sky gradient + twinkling stars & orbital aurora
+      this.drawDynamicSky(ctx, W, H, cam, nowMs, state.reducedMotion)
+
+      // Layer 2: Distant neon city skyline silhouettes scrolling left & sinking with altitude
+      this.drawParallaxSkyline(ctx, W, H, cam)
+
+      // Layer 3: Departing Stunt Ramp photo (anchored during Waiting/Phase 1; smoothly scrolls off to bottom-left in Phase 2 with soft feathered edges)
+      this.drawDepartingRampBg(ctx, W, H, bgPosX, cam)
+    }
+
+    // Layer 4: Mid-layer volumetric storm clouds / mist banks scrolling diagonally down-left
+    this.drawParallaxClouds(ctx, W, H, cam, nowMs, state.reducedMotion, isStuntRamp)
+
+    // Layer 5: Foreground rain / high-speed wind streaks (ambient rain in Phase 1, fast diagonal speed streaks in Phase 2!)
+    this.drawSpeedStreaks(ctx, W, H, cam, nowMs, state.reducedMotion, state.phase === 'crashed')
+
+    // Subtle dark vignette keeping multiplier HUD ultra-readable
+    const vig = ctx.createRadialGradient(
+      W * 0.5,
+      H * 0.42,
+      Math.min(W, H) * 0.16,
+      W * 0.5,
+      H * 0.5,
+      Math.max(W, H) * 0.74,
+    )
+    vig.addColorStop(0, 'rgba(6, 10, 16, 0.12)')
+    vig.addColorStop(1, 'rgba(5, 8, 13, 0.56)')
+    ctx.fillStyle = vig
+    ctx.fillRect(0, 0, W, H)
+
     const padL = Math.max(44, Math.round(W * 0.075))
     const padR = Math.max(32, Math.round(W * 0.06))
     const padT = Math.max(38, Math.round(H * 0.12))
@@ -315,7 +454,6 @@ export class CrashStageCanvas {
     const plotH = Math.max(80, H - padT - padB)
 
     const elapsedSec = Math.max(0, state.elapsedMs) / 1000
-    const liveMult = state.phase === 'waiting' ? 1 : Math.max(1, state.multiplier)
     const maxSec = Math.max(8, elapsedSec * 1.18)
     const maxMult = Math.max(2.2, liveMult * 1.24)
 
@@ -325,8 +463,8 @@ export class CrashStageCanvas {
       return padT + plotH * (1 - Math.min(1, Math.max(0, norm)))
     }
 
-    // Subtle telemetry grid (doesn't clutter the physical ramp)
-    this.drawGrid(ctx, padL, padT, plotW, plotH, maxSec, maxMult, xOf, yOf)
+    // Scrolling subtle altitude & distance telemetry grid
+    this.drawGrid(ctx, padL, padT, plotW, plotH, maxSec, maxMult, xOf, yOf, cam)
 
     const tier = crashTier(liveMult)
     const palette =
@@ -334,12 +472,8 @@ export class CrashStageCanvas {
         ? { stroke: '#ff2d46', glow: 'rgba(255, 45, 70, 0.78)', fillTop: 'rgba(255, 45, 70, 0.24)', flame: '#ff7a8a' }
         : TIER_COLORS[tier]
 
-    // Responsive ambulance sprite size
     const spriteW = Math.min(176, Math.max(92, Math.round(Math.min(W * 0.20, H * 0.40))))
     const spriteH = Math.round(spriteW * 0.516)
-    const isStuntRamp = this.arenaId === 'stunt-ramp'
-    // Must match CSS background-position-x on .crash-stage-bg for stunt-ramp
-    const bgPosX = window.innerWidth <= 640 && isStuntRamp ? 0.30 : 0.5
 
     const pose = computeAmbulancePose({
       phase: state.phase,
@@ -381,7 +515,6 @@ export class CrashStageCanvas {
         })
       }
     } else {
-      // Detect exact ramp-lip liftoff once per round!
       if (state.phase === 'running' && !this.lipTriggered && state.elapsedMs >= RAMP_DURATION_MS) {
         this.lipTriggered = true
         this.triggerLipLiftoffBurst(pose.lipPoint.x, pose.lipPoint.y)
@@ -408,11 +541,15 @@ export class CrashStageCanvas {
         }
       }
 
-      // Draw glowing trajectory trail:
-      // Phase 1 (on ramp): straight neon tire-streak along the steel ramp from startPoint -> wheelPoint
-      // Phase 2 (open sky): continuous ramp streak from startPoint -> lipPoint, then smooth glowing arc lipPoint -> ambulance rear!
+      // World-coherent neon flight trail:
+      // Ramp anchor points shift by (-cameraX, +cameraY) so the trail stays attached to the departing ramp
+      // and streams cleanly backward out of the ambulance's rocket exhaust as the world flies past!
       const rearX = pose.x - Math.cos(pose.angle) * (spriteW * 0.36)
       const rearY = pose.y - Math.sin(pose.angle) * (spriteW * 0.36) + spriteH * 0.08
+      const startX = pose.startPoint.x - cam.cameraX
+      const startY = pose.startPoint.y + cam.cameraY
+      const lipX = pose.lipPoint.x - cam.cameraX
+      const lipY = pose.lipPoint.y + cam.cameraY
 
       ctx.save()
       ctx.lineCap = 'round'
@@ -420,19 +557,25 @@ export class CrashStageCanvas {
 
       const buildTrailPath = () => {
         ctx.beginPath()
-        ctx.moveTo(pose.startPoint.x, pose.startPoint.y)
         if (pose.flightPhase === 'ramp') {
+          ctx.moveTo(startX, startY)
           ctx.lineTo(pose.wheelPoint.x, pose.wheelPoint.y)
         } else {
-          ctx.lineTo(pose.lipPoint.x, pose.lipPoint.y)
-          // Smooth quadratic curve launching off the lip tangent into the open-sky ambulance
-          const ctrlX = pose.lipPoint.x + (rearX - pose.lipPoint.x) * 0.42
-          const ctrlY = Math.min(pose.lipPoint.y, rearY) - Math.min(48, H * 0.11)
+          // Once ramp lip scrolls far off-screen, anchor tail smoothly off bottom-left edge
+          const tailX = Math.max(-140, lipX)
+          const tailY = Math.min(H + 140, lipY)
+          if (lipX > -120 && lipY < H + 120) {
+            ctx.moveTo(startX, startY)
+            ctx.lineTo(lipX, lipY)
+          } else {
+            ctx.moveTo(tailX, tailY)
+          }
+          const ctrlX = tailX + (rearX - tailX) * 0.48
+          const ctrlY = Math.min(tailY, rearY) - Math.min(44, H * 0.09)
           ctx.quadraticCurveTo(ctrlX, ctrlY, rearX, rearY)
         }
       }
 
-      // Outer bloom
       buildTrailPath()
       ctx.strokeStyle = palette.glow
       ctx.lineWidth = 11
@@ -440,14 +583,12 @@ export class CrashStageCanvas {
       ctx.shadowBlur = 20
       ctx.stroke()
 
-      // Main neon streak
       buildTrailPath()
       ctx.shadowBlur = 8
       ctx.strokeStyle = palette.stroke
       ctx.lineWidth = 4.2
       ctx.stroke()
 
-      // White-hot core
       buildTrailPath()
       ctx.shadowBlur = 0
       ctx.strokeStyle = state.phase === 'crashed' ? '#ffd0d8' : '#ffffff'
@@ -455,9 +596,8 @@ export class CrashStageCanvas {
       ctx.stroke()
       ctx.restore()
 
-      // Cash-out markers along the open sky / curve
       for (const marker of state.markers) {
-        const mx = Math.min(W - 54, Math.max(pose.lipPoint.x, xOf(marker.elapsedMs / 1000)))
+        const mx = Math.min(W - 54, Math.max(48, xOf(marker.elapsedMs / 1000)))
         const my = Math.max(36, yOf(marker.multiplier))
         this.drawCashOutMarker(ctx, mx, my, marker.label)
       }
@@ -466,13 +606,12 @@ export class CrashStageCanvas {
         this.drawHeadlights(ctx, pose.x, pose.y, pose.angle, spriteW)
         this.drawAmbulance(ctx, pose.x, pose.y, pose.angle, spriteW, palette, false, nowMs)
 
-        // Blazing rocket flames + ramp sparks (extra bright sparks while wheels are on steel ramp!)
         if (!state.reducedMotion) {
           const emitCount = pose.flightPhase === 'ramp' ? 4 : liveMult >= 10 ? 4 : liveMult >= 5 ? 3 : 2
           for (let i = 0; i < emitCount; i += 1) {
             const spread = (Math.random() - 0.5) * 0.52
             const backAng = pose.angle + Math.PI + spread
-            const spd = (pose.flightPhase === 'ramp' ? 95 : 80) + Math.random() * 145
+            const spd = (pose.flightPhase === 'ramp' ? 95 : 115 + cam.speedFactor * 45) + Math.random() * 145
             this.particles.push({
               x: rearX + (Math.random() - 0.5) * 6,
               y: rearY + (Math.random() - 0.5) * 6,
@@ -487,7 +626,6 @@ export class CrashStageCanvas {
           }
         }
       } else {
-        // Wreck right at the ambulance's exact crash position (ramp OR open sky!)
         const crashAge = Math.max(0, (nowMs - this.crashStartMs) / 1000)
         const dropY = Math.min(34, crashAge * 22 + 0.5 * 44 * Math.min(0.6, crashAge) ** 2)
         const tumble = state.reducedMotion ? 0.18 : Math.min(0.32, 0.12 + crashAge * 0.22)
@@ -524,7 +662,6 @@ export class CrashStageCanvas {
       this.flashAlpha *= Math.pow(0.02, dt)
     }
 
-    // Countdown progress bar at bottom during waiting
     if (state.phase === 'waiting') {
       const pct = Math.max(0, Math.min(1, state.countdownMs / CRASH_COUNTDOWN_MS))
       ctx.save()
@@ -546,6 +683,273 @@ export class CrashStageCanvas {
     this.resizeObserver = null
     this.particles = []
     this.shockwaves = []
+  }
+
+  private syncCanvasBgFlag(): void {
+    const stageEl = this.canvas.parentElement
+    if (!stageEl) return
+    stageEl.classList.toggle('has-canvas-bg', this.arenaId === 'stunt-ramp' && this.rampBgReady)
+  }
+
+  /**
+   * Pre-builds a copy of the Stunt Ramp image whose top & right edges feather smoothly to alpha 0
+   * so when it pans down-left during Phase 2, there is NEVER a hard rectangular seam against the sky!
+   */
+  private buildFeatheredRamp(img: HTMLImageElement): HTMLCanvasElement {
+    const off = document.createElement('canvas')
+    off.width = img.naturalWidth
+    off.height = img.naturalHeight
+    const octx = off.getContext('2d')
+    if (!octx) return off
+    octx.drawImage(img, 0, 0)
+
+    octx.globalCompositeOperation = 'destination-in'
+    // Soft right-edge fade (last 18% of width)
+    const rGrad = octx.createLinearGradient(off.width * 0.80, 0, off.width, 0)
+    rGrad.addColorStop(0, 'rgba(0,0,0,1)')
+    rGrad.addColorStop(1, 'rgba(0,0,0,0)')
+    octx.fillStyle = rGrad
+    octx.fillRect(0, 0, off.width, off.height)
+
+    // Soft top-edge fade (top 18% of height)
+    const tGrad = octx.createLinearGradient(0, 0, 0, off.height * 0.22)
+    tGrad.addColorStop(0, 'rgba(0,0,0,0)')
+    tGrad.addColorStop(1, 'rgba(0,0,0,1)')
+    octx.fillStyle = tGrad
+    octx.fillRect(0, 0, off.width, off.height)
+
+    octx.globalCompositeOperation = 'source-over'
+    return off
+  }
+
+  private drawDynamicSky(
+    ctx: CanvasRenderingContext2D,
+    W: number,
+    H: number,
+    cam: CameraState,
+    nowMs: number,
+    reducedMotion: boolean,
+  ): void {
+    const alt = cam.altitude
+    let topColor: string
+    let botColor: string
+
+    if (alt < 0.35) {
+      const t = alt / 0.35
+      topColor = mixRgb([7, 12, 20], [5, 11, 28], t)
+      botColor = mixRgb([16, 28, 44], [14, 34, 58], t)
+    } else if (alt < 0.72) {
+      const t = (alt - 0.35) / 0.37
+      topColor = mixRgb([5, 11, 28], [6, 5, 24], t)
+      botColor = mixRgb([14, 34, 58], [26, 18, 62], t)
+    } else {
+      const t = (alt - 0.72) / 0.28
+      topColor = mixRgb([6, 5, 24], [2, 3, 10], t)
+      botColor = mixRgb([26, 18, 62], [14, 10, 40], t)
+    }
+
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, H)
+    skyGrad.addColorStop(0, topColor)
+    skyGrad.addColorStop(1, botColor)
+    ctx.fillStyle = skyGrad
+    ctx.fillRect(0, 0, W, H)
+
+    // High-altitude twinkling starfield (fades in smoothly as camera climbs past 2x+)
+    const starVis = Math.max(0, Math.min(1, (alt - 0.14) / 0.45))
+    if (starVis > 0.02) {
+      ctx.save()
+      const sxShift = cam.cameraX * 0.08
+      const syShift = cam.cameraY * 0.06
+      for (const st of this.stars) {
+        const x = (((st.u * W - sxShift) % W) + W) % W
+        const y = (((st.v * H + syShift) % H) + H) % H
+        const twinkle = reducedMotion ? 0.8 : 0.45 + 0.55 * Math.sin(nowMs / 420 + st.twinklePhase)
+        ctx.globalAlpha = starVis * twinkle * 0.92
+        ctx.fillStyle = st.tint
+        ctx.beginPath()
+        ctx.arc(x, y, st.r, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.restore()
+    }
+
+    // Subtle orbital neon aurora ribbons at high altitude (> ~8x)
+    const auroraVis = Math.max(0, Math.min(1, (alt - 0.55) / 0.4))
+    if (auroraVis > 0.02) {
+      ctx.save()
+      const wave = reducedMotion ? 0 : Math.sin(nowMs / 1600) * 18
+      const aGrad = ctx.createLinearGradient(0, H * 0.08 + wave, W, H * 0.46)
+      aGrad.addColorStop(0, 'rgba(0, 229, 255, 0)')
+      aGrad.addColorStop(0.35, `rgba(0, 229, 255, ${(0.14 * auroraVis).toFixed(3)})`)
+      aGrad.addColorStop(0.68, `rgba(255, 45, 110, ${(0.12 * auroraVis).toFixed(3)})`)
+      aGrad.addColorStop(1, 'rgba(255, 45, 110, 0)')
+      ctx.fillStyle = aGrad
+      ctx.fillRect(0, 0, W, H * 0.65)
+      ctx.restore()
+    }
+  }
+
+  private drawParallaxSkyline(
+    ctx: CanvasRenderingContext2D,
+    W: number,
+    H: number,
+    cam: CameraState,
+  ): void {
+    // Only visible while skyline hasn't sunk below the bottom of the canvas
+    const baseLineY = H * 0.96 + cam.cameraY * 0.34
+    if (baseLineY - 220 > H) return
+
+    ctx.save()
+    const scrollX = (cam.cameraX * 0.22) % SKYLINE_SPAN
+    const horizonGlow = ctx.createLinearGradient(0, baseLineY - 190, 0, baseLineY)
+    horizonGlow.addColorStop(0, 'rgba(0, 229, 255, 0)')
+    horizonGlow.addColorStop(1, 'rgba(0, 229, 255, 0.12)')
+    ctx.fillStyle = horizonGlow
+    ctx.fillRect(0, baseLineY - 190, W, 190)
+
+    for (let repeat = -1; repeat <= Math.ceil(W / SKYLINE_SPAN) + 1; repeat += 1) {
+      const originX = repeat * SKYLINE_SPAN - scrollX
+      for (const b of this.skyline) {
+        const bx = originX + b.x
+        if (bx + b.w < -10 || bx > W + 10) continue
+        const by = baseLineY - b.h
+        ctx.fillStyle = '#09111d'
+        ctx.fillRect(bx, by, b.w, b.h + 40)
+
+        // Neon rooftop trim
+        ctx.fillStyle = b.accent
+        ctx.globalAlpha = 0.55
+        ctx.fillRect(bx + 2, by, b.w - 4, 2)
+
+        // Sparse glowing neon windows
+        ctx.globalAlpha = 0.32
+        const cols = Math.max(1, Math.floor((b.w - 8) / 8))
+        const rows = Math.max(1, Math.floor((b.h - 16) / 14))
+        for (let r = 0; r < rows; r += 1) {
+          for (let c = 0; c < cols; c += 1) {
+            if (((b.seed + r * 17 + c * 31) % 7) !== 0) continue
+            ctx.fillRect(bx + 5 + c * 8, by + 8 + r * 14, 4, 5)
+          }
+        }
+        ctx.globalAlpha = 1
+      }
+    }
+    ctx.restore()
+  }
+
+  private drawDepartingRampBg(
+    ctx: CanvasRenderingContext2D,
+    W: number,
+    H: number,
+    bgPosX: number,
+    cam: CameraState,
+  ): void {
+    const rect = computeCoverRect(W, H, bgPosX)
+    const rx = rect.offsetX - cam.cameraX
+    const ry = rect.offsetY + cam.cameraY
+    if (rx + rect.drawnW < -20 || ry > H + 20) return
+
+    ctx.save()
+    // Use crisp full-bleed photo while parked/on ramp; smoothly swap to soft-feathered edges the instant camera scrolls!
+    const moving = cam.cameraX > 1 || cam.cameraY > 1
+    const source: CanvasImageSource = moving && this.featheredRampCanvas ? this.featheredRampCanvas : this.rampBgImg
+    // Slightly dim stadium background to match original CSS brightness(0.68)
+    ctx.filter = 'brightness(0.72) saturate(1.12)'
+    ctx.drawImage(source, rx, ry, rect.drawnW, rect.drawnH)
+    ctx.filter = 'none'
+    ctx.restore()
+  }
+
+  private drawParallaxClouds(
+    ctx: CanvasRenderingContext2D,
+    W: number,
+    H: number,
+    cam: CameraState,
+    nowMs: number,
+    reducedMotion: boolean,
+    isStuntRamp: boolean,
+  ): void {
+    ctx.save()
+    const ambientDrift = reducedMotion ? 0 : nowMs * 0.014
+    const spanW = W + 420
+    const spanH = H + 220
+    const cxShift = cam.cameraX * 0.55 + ambientDrift
+    const cyShift = cam.cameraY * 0.42
+    // Clouds are subtle during Phase 1 mist, vivid in Phase 2 mid-sky, and thin out in deep space
+    const altFade = Math.max(0.28, 1 - Math.max(0, cam.altitude - 0.65) * 1.4)
+    const baseVis = isStuntRamp ? (cam.speedFactor > 0 ? 0.95 : 0.42) : (cam.speedFactor > 0 ? 0.65 : 0.2)
+
+    for (const cl of this.clouds) {
+      const x = (((cl.u * spanW - cxShift) % spanW) + spanW) % spanW - 210
+      const y = (((cl.v * spanH + cyShift) % spanH) + spanH) % spanH - 110
+      const grad = ctx.createRadialGradient(x, y, cl.ry * 0.15, x, y, cl.rx)
+      const a = cl.alpha * altFade * baseVis
+      grad.addColorStop(0, `rgba(120, 175, 220, ${a.toFixed(3)})`)
+      grad.addColorStop(0.55, `rgba(40, 70, 110, ${(a * 0.55).toFixed(3)})`)
+      grad.addColorStop(1, 'rgba(10, 20, 35, 0)')
+      ctx.fillStyle = grad
+      ctx.beginPath()
+      ctx.ellipse(x, y, cl.rx, cl.ry, -0.08, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.restore()
+  }
+
+  private drawSpeedStreaks(
+    ctx: CanvasRenderingContext2D,
+    W: number,
+    H: number,
+    cam: CameraState,
+    nowMs: number,
+    reducedMotion: boolean,
+    frozen: boolean,
+  ): void {
+    if (reducedMotion) return
+    ctx.save()
+
+    // Phase 1 / Waiting: subtle slanted stadium rain streaks
+    if (cam.speedFactor <= 0.05) {
+      const rainT = frozen ? 0 : nowMs * 0.35
+      ctx.strokeStyle = 'rgba(170, 215, 245, 0.14)'
+      ctx.lineWidth = 1
+      ctx.beginPath()
+      for (let i = 0; i < 36; i += 1) {
+        const seedX = ((i * 97.3) % 1) * W
+        const seedY = ((i * 53.7) % 1) * H
+        const x = (((seedX - rainT * 0.25) % W) + W) % W
+        const y = (((seedY + rainT * 0.9) % H) + H) % H
+        ctx.moveTo(x, y)
+        ctx.lineTo(x - 6, y + 18)
+      }
+      ctx.stroke()
+      ctx.restore()
+      return
+    }
+
+    // Phase 2: Fast diagonal wind / speed streaks whipping down-left past the ambulance!
+    const count = Math.min(48, Math.round(18 + cam.speedFactor * 12))
+    const shiftX = cam.cameraX * 1.45
+    const shiftY = cam.cameraY * 1.25
+    const streakLen = 32 + Math.min(90, cam.speedFactor * 32)
+    ctx.lineCap = 'round'
+
+    for (let i = 0; i < count; i += 1) {
+      const u = (i * 0.6180339887) % 1
+      const v = (i * 0.3819660113 + 0.17) % 1
+      const depth = 0.7 + (i % 3) * 0.35
+      const x = (((u * (W + 160) - shiftX * depth) % (W + 160)) + (W + 160)) % (W + 160) - 80
+      const y = (((v * (H + 120) + shiftY * depth) % (H + 120)) + (H + 120)) % (H + 120) - 60
+      const len = streakLen * depth
+      const dx = -len * 0.92
+      const dy = len * 0.36
+      ctx.strokeStyle = i % 5 === 0 ? 'rgba(0, 229, 255, 0.30)' : 'rgba(210, 235, 255, 0.20)'
+      ctx.lineWidth = i % 5 === 0 ? 1.8 : 1.1
+      ctx.beginPath()
+      ctx.moveTo(x, y)
+      ctx.lineTo(x + dx, y + dy)
+      ctx.stroke()
+    }
+    ctx.restore()
   }
 
   private drawHeadlights(
@@ -589,7 +993,6 @@ export class CrashStageCanvas {
     ctx.translate(x, y)
     ctx.rotate(angle)
 
-    // Twin rear rocket thruster flames
     const flicker = 0.8 + 0.35 * Math.sin(nowMs / 32)
     const flameLen = (idle ? spriteW * 0.18 : spriteW * 0.50) * flicker
     const rearX = -spriteW * 0.42
@@ -619,7 +1022,6 @@ export class CrashStageCanvas {
       ctx.drawImage(this.flySprite, -w * 0.5, -h * 0.54, w, h)
       ctx.restore()
 
-      // Flashing alternating red & cyan roof siren lightbar glow
       const sirenPhase = Math.sin(nowMs / (idle ? 160 : 85))
       const redAlpha = Math.max(0.12, 0.5 + 0.5 * sirenPhase)
       const cyanAlpha = Math.max(0.12, 0.5 - 0.5 * sirenPhase)
@@ -707,10 +1109,31 @@ export class CrashStageCanvas {
     maxMult: number,
     xOf: (sec: number) => number,
     yOf: (mult: number) => number,
+    cam: CameraState,
   ): void {
     ctx.save()
     ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, monospace'
     ctx.textBaseline = 'middle'
+
+    // Faint scrolling parallax distance/altitude markers during Phase 2
+    if (cam.speedFactor > 0.05) {
+      const stepX = 110
+      const stepY = 76
+      const offX = ((cam.cameraX * 0.8) % stepX + stepX) % stepX
+      const offY = ((cam.cameraY * 0.6) % stepY + stepY) % stepY
+      ctx.strokeStyle = 'rgba(0, 229, 255, 0.055)'
+      ctx.lineWidth = 1
+      ctx.beginPath()
+      for (let x = padL + stepX - offX; x < padL + plotW; x += stepX) {
+        ctx.moveTo(x, padT)
+        ctx.lineTo(x, padT + plotH)
+      }
+      for (let y = padT + offY; y < padT + plotH; y += stepY) {
+        ctx.moveTo(padL, y)
+        ctx.lineTo(padL + plotW, y)
+      }
+      ctx.stroke()
+    }
 
     const candidates = [1, 1.5, 2, 3, 5, 10, 20, 50, 100, 250, 500, 1000, 5000]
     const visible = candidates.filter((m) => m <= maxMult * 0.98)
@@ -737,13 +1160,6 @@ export class CrashStageCanvas {
     ctx.textAlign = 'center'
     for (let s = 0; s <= maxSec; s += timeStep) {
       const x = xOf(s)
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)'
-      ctx.lineWidth = 1
-      ctx.beginPath()
-      ctx.moveTo(x, padT)
-      ctx.lineTo(x, padT + plotH)
-      ctx.stroke()
-
       ctx.fillStyle = 'rgba(180, 202, 224, 0.55)'
       ctx.fillText(`${s}s`, x, padT + plotH + 14)
     }
