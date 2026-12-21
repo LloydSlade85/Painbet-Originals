@@ -297,6 +297,7 @@ export async function bootCrash(root: HTMLElement): Promise<void> {
   const bgB = $('crash-bg-b')
   const canvasEl = $<HTMLCanvasElement>('crash-canvas')
   const stageCanvas = new CrashStageCanvas(canvasEl)
+  stageCanvas.setOnLipLiftoff(() => audio.playLiftoff())
 
   const balanceVal = $('balance-value')
   const rtpBadge = $('rtp-badge')
@@ -349,6 +350,7 @@ export async function bootCrash(root: HTMLElement): Promise<void> {
     arenaLabel.textContent = active.title
     shellEl.dataset.arena = active.id
     stageCanvas.setArenaAccent(active.accent)
+    stageCanvas.setArenaId(active.id)
     arenaMenu.innerHTML = CRASH_ARENAS.map((arena) => {
       const isCurrent = arena.id === active.id
       return `<button type="button" class="crash-arena-opt ${isCurrent ? 'active' : ''}" data-arena="${arena.id}" role="option" aria-selected="${isCurrent}">

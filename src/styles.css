@@ -3893,6 +3893,9 @@ body:has(.crash-shell) {
   .crash-shell .balance-pill { padding: 4px 7px; font-size: 11px; }
   .crash-shell .icon-btn { min-width: 32px; min-height: 32px; padding: 0 7px; font-size: 12px; }
 
+  .crash-shell[data-arena='stunt-ramp'] .crash-stage-bg {
+    background-position: 30% center;
+  }
   .crash-stage {
     height: clamp(220px, 34dvh, 290px);
     border-radius: 12px;
